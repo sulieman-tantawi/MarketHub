@@ -2,6 +2,8 @@
 const express = require('express');
 const cors = require('cors');
 
+const inventoryRoutes = require('./features/inventory/inventory.routes');
+
 const app = express();
 
 app.use(cors({
@@ -16,5 +18,7 @@ app.get('/api/health', (req, res) => {
     message: 'MarketHub API is running'
   });
 });
+
+app.use('/api/inventory', inventoryRoutes);
 
 module.exports = app;
