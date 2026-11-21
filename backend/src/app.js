@@ -2,6 +2,8 @@
 const express = require('express');
 const cors = require('cors');
 
+const analyticsRoutes = require('./features/analytics/analytics.routes');
+
 const app = express();
 
 app.use(cors({
@@ -16,5 +18,7 @@ app.get('/api/health', (req, res) => {
     message: 'MarketHub API is running'
   });
 });
+
+app.use('/api/analytics', analyticsRoutes);
 
 module.exports = app;
