@@ -13,7 +13,7 @@ function createRedisClient(
     });
 
     client.on('error', () => {
-        console.error('Redis connection error');
+        console.error('Redis client error');
     });
 
     return client;

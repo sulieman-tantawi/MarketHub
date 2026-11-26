@@ -7,9 +7,7 @@ const {
     createRedisClient
 } = require('../src/config/redis');
 
-const {
-    generateToken
-} = require('../src/utils/token');
+
 
 const {
     createCartRepository
@@ -90,6 +88,8 @@ test('Shopping Cart API integration', async (t) => {
     };
 
     const app = express();
+    const { sessionService, createTestToken } = require('./helpers/session.helper').createTestSessionHelper();
+    app.locals.sessionService = sessionService;
 
     app.use(express.json());
 
@@ -117,8 +117,8 @@ test('Shopping Cart API integration', async (t) => {
     const baseUrl =
         `http://127.0.0.1:${server.address().port}`;
 
-    const token = generateToken('1');
-    const secondToken = generateToken('2');
+    const token = await createTestToken('1');
+    const secondToken = await createTestToken('2');
 
     async function request(
         method,

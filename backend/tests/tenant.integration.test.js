@@ -6,9 +6,7 @@ const { test } = require('node:test');
 
 const crypto = require('node:crypto');
 
-const {
-    generateToken
-} = require('../src/utils/token');
+
 
 const {
     authenticate
@@ -163,6 +161,8 @@ test('Tenant Authorization integration', async (t) => {
     } = createTenantMiddleware(tenantService);
 
     const app = express();
+    const { sessionService, createTestToken } = require('./helpers/session.helper').createTestSessionHelper();
+    app.locals.sessionService = sessionService;
 
     app.use(express.json());
 
@@ -288,15 +288,15 @@ test('Tenant Authorization integration', async (t) => {
     const baseUrl =
         `http://127.0.0.1:${server.address().port}`;
 
-    const staffAToken = generateToken('1');
+    const staffAToken = await createTestToken('1');
 
-    const staffBToken = generateToken('2');
+    const staffBToken = await createTestToken('2');
 
-    const customerToken = generateToken('3');
+    const customerToken = await createTestToken('3');
 
-    const inactiveToken = generateToken('4');
+    const inactiveToken = await createTestToken('4');
 
-    const adminToken = generateToken('5');
+    const adminToken = await createTestToken('5');
 
     async function request(
         method,
@@ -676,7 +676,7 @@ test('Tenant Authorization integration', async (t) => {
                 'GET',
                 '/api/stores/10/products',
                 undefined,
-                generateToken('999')
+                await createTestToken('999')
             );
 
             assert.equal(result.status, 401);
