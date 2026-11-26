@@ -39,10 +39,12 @@ test('Authentication API integration', async (t) => {
   };
 
   const app = express();
+    const { sessionService, createTestToken } = require('./helpers/session.helper').createTestSessionHelper();
+    app.locals.sessionService = sessionService;
 
   app.use(express.json());
 
-  const authService = createAuthService(repository);
+  const authService = createAuthService(repository, sessionService);
 
   app.use('/api/auth', createAuthRouter(authService));
 

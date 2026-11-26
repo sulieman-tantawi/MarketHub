@@ -3,9 +3,7 @@ const assert = require('node:assert/strict');
 const { test } = require('node:test');
 const crypto = require('node:crypto');
 
-const {
-    generateToken
-} = require('../src/utils/token');
+
 
 const {
     createProfileService
@@ -81,6 +79,8 @@ test('Customer Profile API integration', async (t) => {
     };
 
     const app = express();
+    const { sessionService, createTestToken } = require('./helpers/session.helper').createTestSessionHelper();
+    app.locals.sessionService = sessionService;
 
     app.use(express.json());
 
@@ -106,7 +106,7 @@ test('Customer Profile API integration', async (t) => {
     const baseUrl =
         `http://127.0.0.1:${server.address().port}`;
 
-    const token = generateToken('1');
+    const token = await createTestToken('1');
 
     async function request(
         method,
@@ -268,7 +268,7 @@ test('Customer Profile API integration', async (t) => {
 
         const result = await request(
             'GET',
-            generateToken('3')
+            await createTestToken('3')
         );
 
         assert.equal(result.status, 403);
@@ -278,7 +278,7 @@ test('Customer Profile API integration', async (t) => {
 
         const result = await request(
             'GET',
-            generateToken('4')
+            await createTestToken('4')
         );
 
         assert.equal(result.status, 403);
@@ -288,7 +288,7 @@ test('Customer Profile API integration', async (t) => {
 
         const result = await request(
             'GET',
-            generateToken('999')
+            await createTestToken('999')
         );
 
         assert.equal(result.status, 404);

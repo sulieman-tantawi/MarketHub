@@ -3,9 +3,7 @@ const assert = require('node:assert/strict');
 const { test } = require('node:test');
 const crypto = require('node:crypto');
 
-const {
-    generateToken
-} = require('../src/utils/token');
+
 
 const {
     createAuthorization
@@ -133,6 +131,8 @@ test('Account and Role Management integration', async (t) => {
         });
 
     const app = express();
+    const { sessionService, createTestToken } = require('./helpers/session.helper').createTestSessionHelper();
+    app.locals.sessionService = sessionService;
 
     app.use(express.json());
 
@@ -159,10 +159,10 @@ test('Account and Role Management integration', async (t) => {
     const baseUrl =
         `http://127.0.0.1:${server.address().port}`;
 
-    const adminToken = generateToken('1');
-    const customerToken = generateToken('2');
-    const inactiveToken = generateToken('3');
-    const inactiveAdminToken = generateToken('5');
+    const adminToken = await createTestToken('1');
+    const customerToken = await createTestToken('2');
+    const inactiveToken = await createTestToken('3');
+    const inactiveAdminToken = await createTestToken('5');
 
     async function request(
         method,
@@ -239,7 +239,7 @@ test('Account and Role Management integration', async (t) => {
     await t.test('Reject unknown account', async () => {
 
         const result = await request(
-            'GET', '/me', undefined, generateToken('999')
+            'GET', '/me', undefined, await createTestToken('999')
         );
 
         assert.equal(result.status, 401);
