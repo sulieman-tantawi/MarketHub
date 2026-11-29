@@ -2,7 +2,7 @@
   max-width: 1250px;
   margin: 0 auto;
   padding: 32px;
-  font-family: Arial, sans-serif;
+  font-family: var(--font-main);
 }
 
 .inventory-page h1 {
@@ -10,7 +10,7 @@
 }
 
 .inventory-page > p {
-  color: #999;
+  color: var(--muted);
 }
 
 .inventory-stats {
@@ -21,9 +21,9 @@
 }
 
 .inventory-stats > div {
-  background: #242424;
-  border: 1px solid #444;
-  border-radius: 12px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
   padding: 24px;
   display: flex;
   flex-direction: column;
@@ -31,13 +31,13 @@
 }
 
 .inventory-stats span {
-  color: #aaa;
+  color: var(--muted);
   font-size: 14px;
 }
 
 .inventory-stats strong {
   font-size: 30px;
-  color: white;
+  color: var(--ink);
 }
 
 .inventory-filters {
@@ -50,10 +50,10 @@
 .inventory-filters select,
 .inventory-form input {
   padding: 12px;
-  border: 1px solid #555;
-  border-radius: 8px;
-  background: #242424;
-  color: white;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  color: var(--ink);
   font-size: 14px;
 }
 
@@ -77,29 +77,29 @@
 .inventory-table-wrapper th,
 .inventory-table-wrapper td {
   padding: 14px;
-  border-bottom: 1px solid #444;
+  border-bottom: 1px solid var(--line);
 }
 
 .inventory-table-wrapper th {
-  background: #292929;
+  background: var(--bg-gray);
 }
 
 .inventory-table-wrapper tr:hover {
-  background: #242424;
+  background: var(--bg);
 }
 
 .inventory-page button {
   padding: 9px 16px;
   border: 0;
-  border-radius: 7px;
-  background: #2563eb;
-  color: white;
+  border-radius: var(--radius-sm);
+  background: var(--primary);
+  color: var(--ink);
   font-weight: 600;
   cursor: pointer;
 }
 
 .inventory-page button:hover {
-  background: #1d4ed8;
+  background: var(--primary-hover);
 }
 
 .inventory-page button:disabled {
@@ -110,9 +110,9 @@
 .inventory-form {
   margin: 28px 0;
   padding: 24px;
-  border: 1px solid #444;
-  border-radius: 12px;
-  background: #1e1e1e;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--bg-soft);
   display: grid;
   gap: 16px;
 }
@@ -128,15 +128,15 @@
 }
 
 .inventory-form-actions button:last-child {
-  background: #555;
+  background: var(--line);
 }
 
 .inventory-page .inventory-error {
-  color: #f87171;
+  color: var(--danger);
 }
 
 .inventory-page .inventory-success {
-  color: #4ade80;
+  color: var(--success);
 }
 
 .inventory-page h2 {
@@ -161,4 +161,29 @@
   .inventory-stats {
     grid-template-columns: 1fr;
   }
+}
+
+
+/* MarketHub shared theme */
+.inventory-page {
+  color: var(--ink);
+  color-scheme: light;
+}
+
+.inventory-stats > div,
+.inventory-form {
+  box-shadow: var(--shadow-sm);
+}
+
+.inventory-page button {
+  color: var(--bg);
+}
+
+.inventory-table-wrapper tr:hover {
+  background: var(--bg-soft);
+}
+
+.inventory-form-actions button:last-child {
+  background: var(--bg-gray);
+  color: var(--ink);
 }
