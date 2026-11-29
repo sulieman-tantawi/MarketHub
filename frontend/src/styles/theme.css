@@ -1,0 +1,75 @@
+/* MarketHub Global Theme */
+
+:root {
+  /* Primary Colors */
+  --primary: #2563EB;
+  --primary-dark: #1E40AF;
+  --primary-light: #EFF6FF;
+  --primary-hover: #1D4ED8;
+
+  /* Backgrounds */
+  --bg: #FFFFFF;
+  --bg-soft: #F8FAFC;
+  --bg-gray: #F1F5F9;
+
+  /* Text Colors */
+  --ink: #0F172A;
+  --text: #334155;
+  --muted: #64748B;
+
+  /* Borders */
+  --line: #E2E8F0;
+
+  /* Status Colors */
+  --success: #16A34A;
+  --success-soft: #DCFCE7;
+
+  --danger: #DC2626;
+  --danger-soft: #FEE2E2;
+
+  --warning: #D97706;
+  --warning-soft: #FEF3C7;
+
+  /* Rating */
+  --star: #F59E0B;
+
+  /* Shadows */
+  --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06);
+  --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.08);
+  --shadow-lg: 0 12px 30px rgba(15, 23, 42, 0.12);
+
+  /* Border Radius */
+  --radius-sm: 8px;
+  --radius: 12px;
+  --radius-lg: 18px;
+
+  /* Transitions */
+  --ease: 0.25s ease;
+
+  /* Typography */
+  --font-main: 'Inter', sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-main);
+  background: var(--bg);
+  color: var(--ink);
+}
+
+button, input, select, textarea {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
