@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import './inventory.css';
 
 const API_URL = 'http://localhost:5000/api/inventory';
@@ -18,6 +18,23 @@ export default function InventoryPage() {
   const [quantityChange, setQuantityChange] = useState('');
   const [reason, setReason] = useState('');
   const [saving, setSaving] = useState(false);
+  const dialogRef = useRef(null);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+
+    if (!selectedProduct || !dialog) return;
+
+    if (!dialog.open) dialog.showModal();
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      if (dialog.open) dialog.close();
+    };
+  }, [selectedProduct]);
 
   const loadData = useCallback(async (signal) => {
     const [inventoryResponse, movementsResponse] = await Promise.all([
@@ -122,7 +139,7 @@ export default function InventoryPage() {
       <h1>Inventory Management</h1>
       <p>Monitor stock levels and track inventory changes.</p>
 
-      {error && <p role="alert" className="inventory-error">{error}</p>}
+      {error && !selectedProduct && <p role="alert" className="inventory-error">{error}</p>}
       {success && <p role="status" className="inventory-success">{success}</p>}
 
       {summary && (
@@ -177,6 +194,8 @@ export default function InventoryPage() {
                   <td>{status}</td>
                   <td>
                     <button onClick={() => {
+                      setError('');
+                      setSuccess('');
                       setSelectedProduct(product);
                       setQuantityChange('');
                       setReason('');
@@ -194,8 +213,21 @@ export default function InventoryPage() {
       {filteredProducts.length === 0 && <p>No matching products found.</p>}
 
       {selectedProduct && (
+        <dialog
+          ref={dialogRef}
+          className="inventory-modal"
+          aria-labelledby="adjust-stock-title"
+          onCancel={event => {
+            event.preventDefault();
+            if (!saving) {
+              setSelectedProduct(null);
+              setError('');
+            }
+          }}
+        >
         <form className="inventory-form" onSubmit={handleAdjustment}>
-          <h2>Adjust Stock — {selectedProduct.title}</h2>
+          <h2 id="adjust-stock-title">Adjust Stock</h2>
+          <strong>{selectedProduct.title}</strong>
           <p>Current quantity: {selectedProduct.stock_qty}</p>
 
           <label>
@@ -223,6 +255,10 @@ export default function InventoryPage() {
             />
           </label>
 
+          {error && (
+            <p role="alert" className="inventory-error">{error}</p>
+          )}
+
           <div className="inventory-form-actions">
             <button type="submit" disabled={saving}>
               {saving ? 'Saving...' : 'Save Adjustment'}
@@ -230,12 +266,16 @@ export default function InventoryPage() {
             <button
               type="button"
               disabled={saving}
-              onClick={() => setSelectedProduct(null)}
+              onClick={() => {
+                setSelectedProduct(null);
+                setError('');
+              }}
             >
               Cancel
             </button>
           </div>
         </form>
+        </dialog>
       )}
 
       <h2>Recent Stock Movements</h2>

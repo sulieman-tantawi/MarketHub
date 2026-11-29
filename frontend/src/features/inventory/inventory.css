@@ -187,3 +187,95 @@
   background: var(--bg-gray);
   color: var(--ink);
 }
+
+/* Stock Adjustment Modal */
+
+.inventory-modal {
+  width: min(520px, calc(100% - 32px));
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  margin: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--bg);
+  color: var(--ink);
+  box-shadow: var(--shadow-lg);
+  overflow-y: auto;
+}
+
+.inventory-modal::backdrop {
+  background: rgba(15, 23, 42, 0.55);
+  backdrop-filter: blur(3px);
+}
+
+.inventory-modal .inventory-form {
+  margin: 0;
+  padding: 28px;
+  border: none;
+  border-radius: var(--radius-lg);
+  background: var(--bg);
+  box-shadow: none;
+  gap: 18px;
+}
+
+.inventory-modal h2 {
+  margin: 0;
+  font-size: 24px;
+  color: var(--ink);
+}
+
+.inventory-modal strong {
+  color: var(--text);
+  font-size: 16px;
+}
+
+.inventory-modal p {
+  margin: 0;
+}
+
+.inventory-modal label {
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.inventory-modal input {
+  width: 100%;
+  background: var(--bg);
+  color: var(--ink);
+  border: 1px solid var(--line);
+}
+
+.inventory-modal input:focus {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.inventory-modal .inventory-form-actions {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+
+.inventory-modal .inventory-form-actions button {
+  padding: 12px 18px;
+  transition: background var(--ease);
+}
+
+.inventory-modal .inventory-form-actions button:last-child:hover {
+  background: var(--line);
+}
+
+.inventory-modal .inventory-error {
+  padding: 12px;
+  border-radius: var(--radius-sm);
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+@media (max-width: 500px) {
+  .inventory-modal .inventory-form {
+    padding: 20px;
+  }
+}
