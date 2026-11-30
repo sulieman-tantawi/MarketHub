@@ -1,88 +1,140 @@
+﻿import { useState, useContext } from 'react'
+import { AuthContext } from '../context/auth-context'
 
-import { useState } from 'react'
+function Register({ onSuccess }) {
+  const { register } = useContext(AuthContext)
 
-function Register() {
   const [formData, setFormData] = useState({
     fullName: '',
     email: '',
     password: '',
-    confirmPassword: '',
+    confirmPassword: ''
   })
 
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
+  const [loading, setLoading] = useState(false)
 
   function handleChange(event) {
     const { name, value } = event.target
 
-    setFormData((previous) => ({
+    setFormData(previous => ({
       ...previous,
-      [name]: value,
+      [name]: value
     }))
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault()
+
+    if (loading) return
 
     setError('')
     setMessage('')
 
+    const fullName = formData.fullName.trim()
+
+    if (fullName.length < 2 || fullName.length > 100) {
+      setError('Full name must be between 2 and 100 characters.')
+      return
+    }
+
     if (formData.password !== formData.confirmPassword) {
-      setError('Passwords do not match')
+      setError('Passwords do not match.')
       return
     }
 
     if (formData.password.length < 8) {
-      setError('Password must be at least 8 characters')
+      setError('Password must be at least 8 characters.')
       return
     }
 
-    setMessage('Form validated. Registration is not connected yet.')
+    if (new TextEncoder().encode(formData.password).length > 72) {
+      setError('Password is too long.')
+      return
+    }
+
+    setLoading(true)
+
+    try {
+      await register({
+        fullName,
+        email: formData.email.trim(),
+        password: formData.password
+      })
+
+      setFormData({
+        fullName: '',
+        email: '',
+        password: '',
+        confirmPassword: ''
+      })
+
+      setMessage('Account created successfully. You can now log in.')
+    } catch (err) {
+      setError(err.message || 'Registration failed.')
+    } finally {
+      setLoading(false)
+    }
   }
 
   return (
-    <main>
+    <section className="auth-page">
       <h1>Create Account</h1>
       <p>Join MarketHub today!</p>
 
       <form onSubmit={handleSubmit}>
         <div>
-          <label htmlFor="fullName">Full Name</label>
+          <label htmlFor="registerName">
+            Full Name
+          </label>
+
           <input
-            type="text"
-            id="fullName"
+            id="registerName"
             name="fullName"
-            placeholder="Enter your full name"
+            type="text"
+            autoComplete="name"
             value={formData.fullName}
             onChange={handleChange}
+            minLength={2}
+            maxLength={100}
             required
+            disabled={loading}
           />
         </div>
 
         <div>
-          <label htmlFor="registerEmail">Email</label>
+          <label htmlFor="registerEmail">
+            Email
+          </label>
+
           <input
-            type="email"
             id="registerEmail"
             name="email"
-            placeholder="Enter your email"
+            type="email"
+            autoComplete="email"
             value={formData.email}
             onChange={handleChange}
             required
+            disabled={loading}
           />
         </div>
 
         <div>
-          <label htmlFor="registerPassword">Password</label>
+          <label htmlFor="registerPassword">
+            Password
+          </label>
+
           <input
-            type="password"
             id="registerPassword"
             name="password"
-            placeholder="Create a password"
+            type="password"
+            autoComplete="new-password"
             value={formData.password}
             onChange={handleChange}
             minLength={8}
             required
+            disabled={loading}
           />
         </div>
 
@@ -90,25 +142,45 @@ function Register() {
           <label htmlFor="confirmPassword">
             Confirm Password
           </label>
+
           <input
-            type="password"
             id="confirmPassword"
             name="confirmPassword"
-            placeholder="Confirm your password"
+            type="password"
+            autoComplete="new-password"
             value={formData.confirmPassword}
             onChange={handleChange}
             required
+            disabled={loading}
           />
         </div>
 
-        {error && <p role="alert">{error}</p>}
-        {message && <p role="status">{message}</p>}
+        {error && (
+          <p role="alert" className="error-message">
+            {error}
+          </p>
+        )}
 
-        <button type="submit">
-          Create Account
+        {message && (
+          <p role="status" className="success-message">
+            {message}
+          </p>
+        )}
+
+        <button type="submit" disabled={loading}>
+          {loading ? 'Creating Account...' : 'Create Account'}
         </button>
+
+        {message && (
+          <button
+            type="button"
+            onClick={() => onSuccess?.()}
+          >
+            Go to Login
+          </button>
+        )}
       </form>
-    </main>
+    </section>
   )
 }
 

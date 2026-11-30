@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from 'react'
+﻿import { useState, useEffect, useCallback, useRef } from 'react'
 
 const API_BASE = (
   import.meta.env.VITE_API_URL ||
@@ -214,13 +214,13 @@ function CartContent({ storeId, token }) {
       {loading && <p>Loading...</p>}
 
       {error && (
-        <p role="alert" style={{ color: 'red' }}>
+        <p role="alert" className="error-message">
           {error}
         </p>
       )}
 
       {message && (
-        <p role="status" style={{ color: 'green' }}>
+        <p role="status" className="success-message">
           {message}
         </p>
       )}
@@ -234,11 +234,7 @@ function CartContent({ storeId, token }) {
       {cart.items.map((item) => (
         <div
           key={item.productId}
-          style={{
-            border: '1px solid #888',
-            padding: '12px',
-            marginBottom: '10px'
-          }}
+          className="cart-item"
         >
           <p>Product ID: {item.productId}</p>
 
@@ -255,7 +251,7 @@ function CartContent({ storeId, token }) {
             -
           </button>
 
-          <span style={{ margin: '0 12px' }}>
+          <span className="cart-quantity">
             {item.quantity}
           </span>
 

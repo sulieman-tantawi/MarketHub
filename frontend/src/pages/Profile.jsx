@@ -1,23 +1,20 @@
-import { useState, useEffect } from 'react'
+﻿import { useState, useEffect, useContext } from 'react'
+import { AuthContext } from '../context/auth-context'
+import { profileApi } from '../services/api'
 
-function Profile({ user, onUpdate, onLogout }) {
-  const [fullName, setFullName] = useState('')
-  const [email, setEmail] = useState('')
-  const [message, setMessage] = useState('')
-  const [error, setError] = useState('')
+function ProfileForm({ user, onUpdate }) {
+  const [fullName, setFullName] = useState(user.fullName || '')
   const [loading, setLoading] = useState(false)
-
-  useEffect(() => {
-    if (user) {
-      setFullName(user.fullName || '')
-      setEmail(user.email || '')
-    }
-  }, [user])
+  const [error, setError] = useState('')
+  const [message, setMessage] = useState('')
 
   async function handleSubmit(event) {
     event.preventDefault()
-    setMessage('')
+
+    if (loading) return
+
     setError('')
+    setMessage('')
 
     const name = fullName.trim()
 
@@ -26,80 +23,59 @@ function Profile({ user, onUpdate, onLogout }) {
       return
     }
 
-    if (typeof onUpdate !== 'function') {
-      setError('Profile service is not connected yet.')
-      return
-    }
+    setLoading(true)
 
     try {
-      setLoading(true)
-
-      await onUpdate({
-        fullName: name
-      })
-
+      await onUpdate({ fullName: name })
       setMessage('Profile updated successfully.')
     } catch (err) {
-      setError(err.message || 'Failed to update profile.')
+      setError(err.message)
     } finally {
       setLoading(false)
     }
   }
 
-  if (!user) {
-    return (
-      <section>
-        <h2>My Profile</h2>
-        <p>Please log in to access your profile.</p>
-      </section>
-    )
-  }
-
   return (
     <section className="profile-page">
-      <h2>My Profile</h2>
+      <h1>My Profile</h1>
 
       <form onSubmit={handleSubmit}>
         <div>
-          <label htmlFor="fullName">Full Name</label>
-
+          <label htmlFor="profileName">Full Name</label>
           <input
-            id="fullName"
-            type="text"
+            id="profileName"
             value={fullName}
-            onChange={(event) =>
-              setFullName(event.target.value)
-            }
+            onChange={event => setFullName(event.target.value)}
             minLength={2}
             maxLength={100}
+            disabled={loading}
             required
           />
         </div>
 
         <div>
-          <label htmlFor="email">Email Address</label>
-
+          <label htmlFor="profileEmail">Email Address</label>
           <input
-            id="email"
+            id="profileEmail"
             type="email"
-            value={email}
+            value={user.email || ''}
             readOnly
           />
         </div>
 
         <div>
           <label>Account Role</label>
-          <p>{user.role || 'Unavailable'}</p>
+          <p>{user.role}</p>
         </div>
 
         {error && (
-          <p role="alert" style={{ color: 'red' }}>
+          <p role="alert" className="error-message">
             {error}
           </p>
         )}
 
         {message && (
-          <p role="status" style={{ color: 'green' }}>
+          <p role="status" className="success-message">
             {message}
           </p>
         )}
@@ -107,16 +83,74 @@ function Profile({ user, onUpdate, onLogout }) {
         <button type="submit" disabled={loading}>
           {loading ? 'Saving...' : 'Save Changes'}
         </button>
-
-        <button
-          type="button"
-          onClick={onLogout}
-          disabled={loading || !onLogout}
-        >
-          Logout
-        </button>
       </form>
     </section>
+  )
+}
+
+function Profile() {
+  const { token, user, updateProfile } = useContext(AuthContext)
+
+  const [profile, setProfile] = useState(null)
+  const [error, setError] = useState('')
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    if (!token || user?.role !== 'customer') return
+
+    const controller = new AbortController()
+
+    profileApi.get(token)
+      .then(data => {
+        if (!controller.signal.aborted) {
+          setProfile(data.user)
+        }
+      })
+      .catch(err => {
+        if (!controller.signal.aborted) {
+          setError(err.message)
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) {
+          setLoading(false)
+        }
+      })
+
+    return () => controller.abort()
+  }, [token, user?.role])
+
+  async function handleUpdate(data) {
+    const updatedUser = await updateProfile(data)
+    setProfile(updatedUser)
+  }
+
+  if (!token) {
+    return <p>Please log in first.</p>
+  }
+
+  if (user?.role !== 'customer') {
+    return <p>This page is available to customers only.</p>
+  }
+
+  if (loading) {
+    return <p>Loading profile...</p>
+  }
+
+  if (error) {
+    return <p role="alert">{error}</p>
+  }
+
+  if (!profile) {
+    return <p>Profile unavailable.</p>
+  }
+
+  return (
+    <ProfileForm
+      key={profile.id}
+      user={profile}
+      onUpdate={handleUpdate}
+    />
   )
 }
 
