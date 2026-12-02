@@ -1,4 +1,5 @@
 const pool = require('../../config/database');
+const { mutateStock } = require('./stock-mutation');
 
 async function getInventory(tenantId, storeId) {
   const [rows] = await pool.query(
@@ -34,62 +35,17 @@ async function getMovements(tenantId, storeId, productId = null) {
   return rows;
 }
 
-async function adjustStock({ tenantId, storeId, productId, quantityChange, reason }) {
+async function adjustStock(data) {
   const connection = await pool.getConnection();
 
   try {
     await connection.beginTransaction();
 
-    const [products] = await connection.query(
-      `SELECT id, stock_qty
-       FROM products
-       WHERE id = ? AND tenant_id = ? AND store_id = ?
-       FOR UPDATE`,
-      [productId, tenantId, storeId]
-    );
-
-    if (products.length === 0) {
-      const error = new Error('Product not found in this store');
-      error.status = 404;
-      throw error;
-    }
-
-    const before = products[0].stock_qty;
-    const after = before + quantityChange;
-
-    if (after < 0 || after > 2147483647) {
-      const error = new Error('Stock quantity is outside the allowed range');
-      error.status = 400;
-      throw error;
-    }
-
-    await connection.query(
-      'UPDATE products SET stock_qty = ? WHERE id = ?',
-      [after, productId]
-    );
-
-    const movementType = quantityChange > 0 ? 'IN' : 'OUT';
-
-    const [result] = await connection.query(
-      `INSERT INTO inventory_movements
-       (tenant_id, store_id, product_id, movement_type,
-        quantity_change, quantity_before, quantity_after, reason)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-      [
-        tenantId, storeId, productId, movementType,
-        quantityChange, before, after, reason
-      ]
-    );
+    const result = await mutateStock(connection, data);
 
     await connection.commit();
 
-    return {
-      movementId: result.insertId,
-      productId,
-      quantityBefore: before,
-      quantityAfter: after,
-      quantityChange
-    };
+    return result;
   } catch (error) {
     await connection.rollback();
     throw error;
