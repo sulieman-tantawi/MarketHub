@@ -1,44 +1,21 @@
-.mh-order-page {
-  box-sizing: border-box;
-  max-width: 68rem;
-  margin: 0 auto;
-  padding: clamp(1rem, 4vw, 3rem);
-  text-align: left;
-  color: var(--ink, #0f172a);
-}
-.mh-order-page a { color: var(--primary-dark, #1e40af); text-decoration: underline; }
-.mh-order-page h1 { margin: 0.75rem 0 1.5rem; }
-.mh-order-page h2 { margin-top: 0; }
-.mh-checkout-layout { display: grid; gap: 1rem; grid-template-columns: 1fr 1fr; align-items: start; }
-.mh-order-panel {
-  min-width: 0;
-  padding: 1.25rem;
-  border: 1px solid var(--line, #e2e8f0);
-  border-radius: var(--radius, 12px);
-  background: var(--bg, white);
-}
-.mh-order-panel label { display: block; margin-block: 0.75rem 0.25rem; }
-.mh-order-panel input, .mh-order-panel select {
-  max-width: 100%;
-  padding: 0.55rem;
-  border: 1px solid var(--muted, #64748b);
-  border-radius: var(--radius-sm, 8px);
-}
-.mh-order-panel button {
-  padding: 0.6rem 0.9rem;
-  border: 0;
-  border-radius: var(--radius-sm, 8px);
-  background: var(--primary-dark, #1e40af);
-  color: white;
-}
-.mh-order-panel button[type="submit"] { display: block; margin-block-start: 1rem; }
-.mh-order-panel button:disabled { opacity: 0.65; cursor: wait; }
-.mh-order-page :focus-visible { outline: 2px solid var(--primary-dark, #1e40af); outline-offset: 3px; }
-.mh-order-error { color: var(--danger, #b91c1c); }
-.mh-order-lines, .mh-order-costs { padding: 0; list-style: none; }
-.mh-order-lines li, .mh-order-costs div { display: flex; justify-content: space-between; gap: 1rem; padding-block: 0.45rem; }
-.mh-order-costs { border-top: 1px solid var(--line, #e2e8f0); }
-.mh-order-costs dd { margin: 0; }
-@media (max-width: 42rem) {
-  .mh-checkout-layout { grid-template-columns: 1fr; }
-}
+.mh-checkout-grid { display: grid; grid-template-columns: minmax(0,1.2fr) minmax(0,1fr); gap: 1rem; align-items: start; }
+.mh-checkout-grid > .mh-card { margin: 0; }
+.mh-page .mh-checkout-form { display: grid; gap: 1rem; margin: 0; }
+.mh-checkout-form h2 { margin: 0; }
+.mh-checkout-form > .mh-button { justify-self: start; }
+.mh-checkout-form .mh-shipping-fields { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; }
+.mh-checkout-summary { position: sticky; top: 1rem; }
+.mh-confirmation-heading { display: flex; align-items: flex-start; gap: .9rem; }
+.mh-confirmation-icon { display: grid; place-items: center; flex: 0 0 2.7rem; height: 2.7rem; border-radius: 50%; background: var(--success-soft); color: var(--ink); font-size: 1.25rem; font-weight: 800; }
+.mh-payment-fields { margin: .3rem 0 0; padding: .85rem; border: 1px solid var(--line); border-radius: var(--radius); min-width: 0; }
+.mh-payment-fields legend { padding: 0 .3rem; font-weight: 700; color: var(--ink); }
+.mh-payment-choices, .mh-demo-expiry { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .6rem; }
+.mh-page .mh-payment-choice { display: flex; align-items: center; gap: .55rem; padding: .65rem; border: 1px solid var(--line); border-radius: var(--radius-sm); color: var(--ink); font-size: .9rem; }
+.mh-payment-choice:has(input:checked) { border-color: var(--primary-dark); background: var(--primary-light); }
+.mh-payment-choice input { margin: 0; }
+.mh-demo-card { padding-top: .75rem; }
+.mh-demo-card .mh-field { margin: .7rem 0; }
+.mh-demo-card p { margin: 0 0 .75rem; color: var(--text); }
+.mh-demo-actions { display: flex; flex-wrap: wrap; gap: .4rem; }
+@media (max-width: 47rem) { .mh-checkout-grid { grid-template-columns: minmax(0,1fr); } .mh-checkout-summary { position: static; } }
+@media (max-width: 33rem) { .mh-checkout-form .mh-shipping-fields, .mh-payment-choices { grid-template-columns: 1fr; } }
