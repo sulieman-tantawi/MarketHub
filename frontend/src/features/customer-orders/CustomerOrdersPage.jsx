@@ -1,161 +1,67 @@
-import { useEffect, useState } from 'react';
-import OrderDetails from './OrderDetails';
-import './orders.css';
+import { useEffect, useState } from 'react'
+import OrderDetails from './OrderDetails.jsx'
+import { OrderFilter, OrderMessage, PageHeading, Pagination, StatusBadge } from '../../components/orders/OrderUi.jsx'
+import { orderDate, orderMoney } from '../../components/orders/order-display.js'
 
-const statuses = [
-    'pending',
-    'paid',
-    'fulfilled',
-    'shipped',
-    'delivered',
-    'cancelled',
-    'refunded'
-];
+const statuses = ['pending', 'paid', 'fulfilled', 'shipped', 'delivered', 'cancelled', 'refunded']
 
 export default function CustomerOrdersPage({ api, initialOrderId = null }) {
-    const [orders, setOrders] = useState([]);
-    const [page, setPage] = useState(1);
-    const [status, setStatus] = useState('');
-    const [hasMore, setHasMore] = useState(false);
-    const [selectedOrder, setSelectedOrder] = useState(initialOrderId);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState('');
+  const [data, setData] = useState(null)
+  const [page, setPage] = useState(1)
+  const [status, setStatus] = useState('')
+  const [selected, setSelected] = useState(initialOrderId)
+  const [error, setError] = useState('')
 
-    useEffect(() => {
-        const controller = new AbortController();
+  useEffect(() => {
+    const controller = new AbortController()
+    api.list(page, 10, status, controller.signal).then((result) => {
+      if (!controller.signal.aborted) setData(result)
+    }).catch((cause) => {
+      if (!controller.signal.aborted) setError(cause.message)
+    })
+    return () => controller.abort()
+  }, [api, page, status])
 
-        async function loadOrders() {
+  function changePage(value) {
+    setData(null)
+    setError('')
+    setPage(value)
+  }
 
-            try {
-                const data = await api.list(page, 10, status, controller.signal);
+  return (
+    <section className="mh-page mh-page--wide">
+      <PageHeading title="My Orders" description="Track your orders and open a receipt to see its details." />
+      <section className="mh-card mh-table-card" aria-labelledby="history-title">
+        <div className="mh-table-controls">
+          <h2 id="history-title">Order history</h2>
+          <OrderFilter statuses={statuses} value={status} onChange={(value) => {
+            if (value !== status) { changePage(1); setStatus(value) }
+          }} />
+        </div>
+        {error ? <OrderMessage type="error">{error}</OrderMessage> : !data ? <OrderMessage type="loading">Loading orders…</OrderMessage>
+          : !data.orders.length ? <OrderMessage>No orders match this filter.</OrderMessage> : (
+          <div className="mh-table-scroll" role="region" aria-label="Customer orders table" tabIndex={0}>
+            <table className="mh-table">
+              <thead><tr><th scope="col">Order</th><th scope="col">Placed</th><th scope="col">Order status</th>
+                <th scope="col">Items</th><th scope="col">Total</th><th scope="col">Details</th></tr></thead>
+              <tbody>{data.orders.map((order) => (
+                <tr key={order.id}>
+                  <th scope="row" className="mh-order-number">{order.order_number}</th>
+                  <td>{orderDate(order.created_at)}</td>
+                  <td><StatusBadge status={order.status} /></td>
 
-                if (!controller.signal.aborted) {
-                    setOrders(data.orders);
-                    setHasMore(data.hasMore);
-                }
-            } catch (err) {
-                if (!controller.signal.aborted) setError(err.message);
-            } finally {
-                if (!controller.signal.aborted) setLoading(false);
-            }
-        }
-
-        loadOrders();
-
-        return () => controller.abort();
-    }, [api, page, status]);
-
-    function changePage(nextPage) {
-        setLoading(true);
-        setError('');
-        setPage(nextPage);
-    }
-
-    return (
-        <main className="customer-orders">
-            <header className="orders-header">
-                <div>
-                    <h1>My Orders</h1>
-                    <p>View and track your previous orders.</p>
-                </div>
-
-                <select
-                    value={status}
-                    aria-label="Filter by order status"
-                    onChange={e => {
-                        if (status === e.target.value) return;
-                        setStatus(e.target.value);
-                        changePage(1);
-                    }}
-                >
-                    <option value="">All statuses</option>
-
-                    {statuses.map(value => (
-                        <option key={value} value={value}>
-                            {value}
-                        </option>
-                    ))}
-                </select>
-            </header>
-
-            {loading ? (
-                <p role="status">Loading orders…</p>
-            ) : error ? (
-                <p className="orders-error" role="alert">{error}</p>
-            ) : orders.length === 0 ? (
-                <p>No orders found.</p>
-            ) : (
-                <div className="orders-table-wrapper">
-                    <table className="orders-table">
-                        <thead>
-                            <tr>
-                                <th>Order Number</th>
-                                <th>Date</th>
-                                <th>Status</th>
-                                <th>Items</th>
-                                <th>Total</th>
-                                <th>Action</th>
-                            </tr>
-                        </thead>
-
-                        <tbody>
-                            {orders.map(order => (
-                                <tr key={order.id}>
-                                    <td>{order.order_number}</td>
-                                    <td>
-                                        {new Date(
-                                            order.created_at
-                                        ).toLocaleDateString()}
-                                    </td>
-                                    <td>
-                                        <span className={`order-status ${order.status}`}>
-                                            {order.status}
-                                        </span>
-                                    </td>
-                                    <td>{order.item_count}</td>
-                                    <td>
-                                        {order.total} {order.currency}
-                                    </td>
-                                    <td>
-                                        <button
-                                            onClick={() => setSelectedOrder(order.id)}
-                                        >
-                                            View Details
-                                        </button>
-                                    </td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                </div>
-            )}
-
-            <div className="orders-pagination">
-                <button
-                    disabled={page === 1 || loading}
-                    onClick={() => changePage(page - 1)}
-                >
-                    Previous
-                </button>
-
-                <span>Page {page}</span>
-
-                <button
-                    disabled={!hasMore || loading || Boolean(error)}
-                    onClick={() => changePage(page + 1)}
-                >
-                    Next
-                </button>
-            </div>
-
-            {selectedOrder !== null && (
-                <OrderDetails
-                    key={selectedOrder}
-                    api={api}
-                    orderId={selectedOrder}
-                    onClose={() => setSelectedOrder(null)}
-                />
-            )}
-        </main>
-    );
+                  <td>{order.item_count}</td>
+                  <td className="mh-money">{orderMoney(order.total, order.currency)}</td>
+                  <td><button type="button" className="mh-button mh-button--outline mh-button--small"
+                    aria-label={'View details for ' + order.order_number} onClick={() => setSelected(order.id)}>View details</button></td>
+                </tr>
+              ))}</tbody>
+            </table>
+          </div>
+        )}
+        <Pagination label="Customer order pages" page={page} previous={page > 1 && Boolean(data)} next={Boolean(data?.hasMore)} onChange={changePage} />
+      </section>
+      {selected !== null && <OrderDetails key={selected} api={api} orderId={selected} onClose={() => setSelected(null)} />}
+    </section>
+  )
 }

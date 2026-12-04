@@ -1,81 +1,51 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react'
+import { OrderDialog, OrderMessage, StatusBadge } from '../../components/orders/OrderUi.jsx'
+import { orderDate, orderMoney } from '../../components/orders/order-display.js'
+
 
 export default function OrderDetails({ api, orderId, onClose }) {
-    const [order, setOrder] = useState(null);
-    const [error, setError] = useState('');
-    const dialog = useRef(null);
+  const [order, setOrder] = useState(null)
+  const [error, setError] = useState('')
 
-    useEffect(() => { dialog.current.showModal(); }, []);
+  useEffect(() => {
+    const controller = new AbortController()
+    api.details(orderId, controller.signal).then((result) => {
+      if (!controller.signal.aborted) setOrder(result)
+    }).catch((cause) => {
+      if (!controller.signal.aborted) setError(cause.message)
+    })
+    return () => controller.abort()
+  }, [api, orderId])
 
-    useEffect(() => {
-        const controller = new AbortController();
+  return (
+    <OrderDialog onClose={onClose} subtitle={order?.order_number}>
+      {error ? <OrderMessage type="error">{error}</OrderMessage> : !order ? <OrderMessage type="loading">Loading order…</OrderMessage> : (
+        <>
+          <dl className="mh-order-meta">
+            <div><dt>Order status</dt><dd><StatusBadge status={order.status} /></dd></div>
+            <div><dt>Placed</dt><dd>{orderDate(order.created_at)}</dd></div>
+            <div><dt>Shipping destination</dt><dd>{[order.shipping_city, order.shipping_country].filter(Boolean).join(', ') || 'Unavailable'}</dd></div>
+          </dl>
 
-        api.details(orderId, controller.signal)
-            .then(data => {
-                if (!controller.signal.aborted) setOrder(data);
-            })
-            .catch(err => {
-                if (!controller.signal.aborted) setError(err.message);
-            });
-
-        return () => controller.abort();
-    }, [api, orderId]);
-
-    return (
-        <dialog ref={dialog} className="order-modal" onCancel={onClose} aria-label="Order details">
-                <header className="order-modal-header">
-                    <h2>Order Details</h2>
-                    <button onClick={onClose}>Close</button>
-                </header>
-
-                {error ? (
-                    <p className="orders-error" role="alert">{error}</p>
-                ) : !order ? (
-                    <p role="status">Loading order…</p>
-                ) : (
-                    <>
-                        <div className="order-information">
-                            <p><strong>Order:</strong> {order.order_number}</p>
-                            <p><strong>Status:</strong> {order.status}</p>
-                            <p><strong>City:</strong> {order.shipping_city}</p>
-                            <p><strong>Country:</strong> {order.shipping_country}</p>
-                        </div>
-
-                        <div className="orders-table-wrapper">
-                            <table className="orders-table">
-                                <thead>
-                                    <tr>
-                                        <th>Product</th>
-                                        <th>Quantity</th>
-                                        <th>Unit Price</th>
-                                        <th>Total</th>
-                                    </tr>
-                                </thead>
-
-                                <tbody>
-                                    {order.items.map((item, index) => (
-                                        <tr key={`${item.sku}-${index}`}>
-                                            <td>{item.title}</td>
-                                            <td>{item.quantity}</td>
-                                            <td>{item.unit_price}</td>
-                                            <td>{item.line_total}</td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                        </div>
-
-                        <div className="order-summary">
-                            <p>Subtotal: {order.subtotal} {order.currency}</p>
-                            <p>Shipping: {order.shipping_fee} {order.currency}</p>
-                            <p>Discount: {order.discount} {order.currency}</p>
-
-                            <h3>
-                                Total: {order.total} {order.currency}
-                            </h3>
-                        </div>
-                    </>
-                )}
-        </dialog>
-    );
+          <h3>Purchased items</h3>
+          {order.items.length ? (
+            <ul className="mh-lines">
+              {order.items.map((item, index) => (
+                <li key={item.sku + ':' + index}>
+                  <div><strong>{item.title}</strong><small>{item.quantity} × {orderMoney(item.unit_price, order.currency)}</small></div>
+                  <span>{orderMoney(item.line_total, order.currency)}</span>
+                </li>
+              ))}
+            </ul>
+          ) : <OrderMessage>No item details are available for this order.</OrderMessage>}
+          <dl className="mh-totals">
+            <div><dt>Subtotal</dt><dd>{orderMoney(order.subtotal, order.currency)}</dd></div>
+            <div><dt>Shipping</dt><dd>{orderMoney(order.shipping_fee, order.currency)}</dd></div>
+            <div><dt>Discount</dt><dd>{orderMoney(order.discount, order.currency)}</dd></div>
+            <div><dt>Total ({order.currency})</dt><dd>{orderMoney(order.total, order.currency)}</dd></div>
+          </dl>
+        </>
+      )}
+    </OrderDialog>
+  )
 }

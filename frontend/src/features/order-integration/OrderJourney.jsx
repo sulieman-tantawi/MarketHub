@@ -21,14 +21,14 @@ export default function OrderJourney({ page, token, user, order, onPlaced, navig
   if (user.role !== role) return <p role="alert">This page is unavailable for your account.</p>
   if (!storeId) {
     return (
-      <form className="mh-order-page mh-order-panel" onSubmit={(event) => {
+      <form className="mh-page" onSubmit={(event) => {
         event.preventDefault()
         const choice = orderStore('?storeId=' + encodeURIComponent(storeInput.trim()))
         if (choice) navigate(page, orderSearch(choice))
       }}>
         <label htmlFor="orders-store">Store ID</label>
         <input id="orders-store" value={storeInput} onChange={(event) => setStoreInput(event.target.value)} pattern="[1-9][0-9]{0,9}" required />
-        <button type="submit">View store</button>
+        <button type="submit" className="mh-button">View store</button>
       </form>
     )
   }
@@ -40,7 +40,7 @@ export default function OrderJourney({ page, token, user, order, onPlaced, navig
   }
   if (page === 'order-confirmation') {
     const ownOrder = order?.userId === user.id && order.storeId === storeId ? order.result : null
-    return <OrderConfirmation order={ownOrder} onHistory={() =>
+    return <OrderConfirmation order={ownOrder} onShop={() => navigate('cart', orderSearch(storeId))} onHistory={() =>
       navigate('customer-orders', orderSearch(storeId, ownOrder?.orderId || historyOrderId(window.location.search)))} />
   }
   return <CheckoutPage key={storeId} api={checkout} contextKey={[user.id, storeId]}

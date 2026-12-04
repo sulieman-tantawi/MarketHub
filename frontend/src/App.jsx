@@ -278,7 +278,7 @@ function MarketHubApp() {
         </nav>
       </header>
 
-      <main className="app-content">
+      <main className={orderPages.includes(page) && isAuthenticated ? "app-content app-content--orders" : "app-content"}>
         {isAuthenticated && (
           <p className="welcome-message">
             Signed in as {user.fullName}

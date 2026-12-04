@@ -1,127 +1,143 @@
-import { useEffect, useState } from 'react'
-import { money } from '../checkout/checkout-api.js'
-import '../checkout/checkout.css'
-import './merchant-orders.css'
+import { useEffect, useRef, useState } from 'react'
+import { OrderDialog, OrderFilter, OrderMessage, PageHeading, Pagination, StatusBadge } from '../../components/orders/OrderUi.jsx'
+import { orderDate, orderMoney } from '../../components/orders/order-display.js'
+
 
 const statuses = ['pending', 'paid', 'fulfilled', 'shipped', 'delivered', 'cancelled', 'refunded']
 
 export default function MerchantOrdersPage({ api }) {
   const [page, setPage] = useState(1)
   const [status, setStatus] = useState('')
-  const [list, setList] = useState(null)
+  const [data, setData] = useState(null)
   const [selected, setSelected] = useState(null)
-  const [details, setDetails] = useState(null)
   const [error, setError] = useState('')
-  const [detailError, setDetailError] = useState('')
-  const [revision, refresh] = useState(0)
-  const [saving, setSaving] = useState(false)
+  const [refresh, setRefresh] = useState(0)
 
   useEffect(() => {
     const controller = new AbortController()
-    api.list(page, status, controller.signal).then(setList).catch((cause) => {
+    api.list(page, status, controller.signal).then((result) => {
+      if (!controller.signal.aborted) setData(result)
+    }).catch((cause) => {
       if (!controller.signal.aborted) setError(cause.message)
     })
     return () => controller.abort()
-  }, [api, page, status, revision])
-
-  useEffect(() => {
-    if (selected === null) return undefined
-    const controller = new AbortController()
-    api.details(selected, controller.signal).then(setDetails).catch((cause) => {
-      if (!controller.signal.aborted) setDetailError(cause.message)
-    })
-    return () => controller.abort()
-  }, [api, selected])
+  }, [api, page, status, refresh])
 
   function changePage(value) {
+    setData(null)
     setError('')
-    setList(null)
     setPage(value)
   }
 
-  function select(id) {
-    setDetailError('')
-    setDetails(null)
-    setSelected(id)
-  }
-
-  async function advance() {
-    setSaving(true)
-    setDetailError('')
-    try {
-      setDetails(await api.transition(details.id, details.status, details.nextStatus))
-      refresh((value) => value + 1)
-    } catch (cause) {
-      setDetailError(cause.message)
-      if (cause.status === 409) {
-        try { setDetails(await api.details(details.id)) } catch (refreshError) { setDetailError(refreshError.message) }
-        refresh((value) => value + 1)
-      }
-    } finally {
-      setSaving(false)
-    }
-  }
-
   return (
-    <main className="mh-order-page">
-      <h1>Merchant orders</h1>
-      <section className="mh-order-panel">
-        <label htmlFor="merchant-status">Order status</label>
-        <select id="merchant-status" value={status} onChange={(event) => {
-          if (status === event.target.value) return
-          changePage(1)
-          setStatus(event.target.value)
-        }}>
-          <option value="">All statuses</option>
-          {statuses.map((name) => <option value={name} key={name}>{name}</option>)}
-        </select>
-        {error && <p role="alert" className="mh-order-error">{error}</p>}
-        {!list && !error && <p role="status">Loading orders…</p>}
-        {list && list.orders.length === 0 && <p>No orders match this filter.</p>}
-        {list?.orders.length > 0 && (
-          <div className="mh-orders-table">
-            <table>
-              <thead><tr><th>Order</th><th>Status</th><th>Placed</th><th>Total</th></tr></thead>
-              <tbody>{list.orders.map((order) => (
+    <section className="mh-page mh-page--wide">
+      <PageHeading title="Merchant orders" description="Review your store’s orders and manage fulfillment." />
+      <section className="mh-card mh-table-card" aria-labelledby="store-orders-title">
+        <div className="mh-table-controls">
+          <h2 id="store-orders-title">Store orders</h2>
+          <OrderFilter statuses={statuses} value={status} onChange={(value) => {
+            if (value !== status) { changePage(1); setStatus(value) }
+          }} />
+        </div>
+        {error ? <OrderMessage type="error">{error}</OrderMessage> : !data ? <OrderMessage type="loading">Loading orders…</OrderMessage>
+          : !data.orders.length ? <OrderMessage>No orders match this filter.</OrderMessage> : (
+          <div className="mh-table-scroll" role="region" aria-label="Merchant orders table" tabIndex={0}>
+            <table className="mh-table">
+              <thead><tr><th scope="col">Order</th><th scope="col">Order status</th>
+                <th scope="col">Placed</th><th scope="col">Total</th><th scope="col">Details</th></tr></thead>
+              <tbody>{data.orders.map((order) => (
                 <tr key={order.id}>
-                  <td><button type="button" disabled={saving || selected === order.id} onClick={() => select(order.id)}>{order.order_number}</button></td>
-                  <td>{order.status}</td>
-                  <td>{new Date(order.created_at).toLocaleDateString()}</td>
-                  <td>{money(order.total, order.currency)}</td>
+                  <th scope="row" className="mh-order-number">{order.order_number}</th>
+                  <td><StatusBadge status={order.status} /></td>
+
+                  <td>{orderDate(order.created_at)}</td>
+                  <td className="mh-money">{orderMoney(order.total, order.currency)}</td>
+                  <td><button type="button" className="mh-button mh-button--outline mh-button--small"
+                    aria-label={'View details for ' + order.order_number} onClick={() => setSelected(order.id)}>View details</button></td>
                 </tr>
               ))}</tbody>
             </table>
           </div>
         )}
-        <nav className="mh-orders-pagination" aria-label="Merchant order pages">
-          <button type="button" disabled={page === 1 || !list} onClick={() => changePage(page - 1)}>Previous</button>
-          <span>Page {page}</span>
-          <button type="button" disabled={!list?.hasMore} onClick={() => changePage(page + 1)}>Next</button>
-        </nav>
+        <Pagination label="Merchant order pages" page={page} previous={page > 1 && Boolean(data)} next={Boolean(data?.hasMore)} onChange={changePage} />
       </section>
-      {selected !== null && (
-        <section className="mh-order-panel mh-merchant-detail">
-          <h2>Order details</h2>
-          {detailError && <p className="mh-order-error" role="alert">{detailError}</p>}
-          {!details && !detailError && <p role="status">Loading details…</p>}
-          {details && <>
-            <p>{details.order_number} · {details.status}</p>
-            <p>{details.first_name} {details.last_name} · {[details.shipping_city, details.shipping_country].filter(Boolean).join(', ')}</p>
-            <ul className="mh-order-lines">
-              {details.items.map((item) => (
-                <li key={item.product_id}>
-                  <span>{item.title} × {item.quantity}</span>
-                  <span>{money(item.line_total, details.currency)}</span>
-                </li>
-              ))}
-            </ul>
-            <dl className="mh-order-costs"><div><dt>Total</dt><dd>{money(details.total, details.currency)}</dd></div></dl>
-            {details.nextStatus && <button type="button" onClick={advance} disabled={saving}>
-              {saving ? 'Saving…' : 'Mark as ' + details.nextStatus}
-            </button>}
-          </>}
-        </section>
-      )}
-    </main>
+      {selected !== null && <MerchantOrderDetails key={selected} api={api} orderId={selected}
+        onClose={() => setSelected(null)} onChanged={() => setRefresh((value) => value + 1)} />}
+    </section>
+  )
+}
+
+function MerchantOrderDetails({ api, orderId, onClose, onChanged }) {
+  const [order, setOrder] = useState(null)
+  const [error, setError] = useState('')
+  const [saving, setSaving] = useState(false)
+
+  const pending = useRef(false)
+
+  useEffect(() => {
+    const controller = new AbortController()
+    api.details(orderId, controller.signal).then((details) => {
+      if (!controller.signal.aborted) setOrder(details)
+    }).catch((cause) => {
+      if (!controller.signal.aborted) setError(cause.message)
+    })
+    return () => controller.abort()
+  }, [api, orderId])
+
+  async function advance() {
+    if (pending.current) return
+    pending.current = true
+    setSaving(true)
+    setError('')
+    try {
+      setOrder(await api.transition(order.id, order.status, order.nextStatus))
+      onChanged()
+    } catch (cause) {
+      setError(cause.message)
+      if (cause.status === 409) {
+        try { setOrder(await api.details(order.id)) } catch (refreshError) { setError(refreshError.message) }
+        onChanged()
+      }
+    } finally {
+      pending.current = false
+      setSaving(false)
+
+    }
+  }
+
+  return (
+    <OrderDialog onClose={onClose} loading={saving} subtitle={order?.order_number}>
+      {error && <OrderMessage type="error">{error}</OrderMessage>}
+      {!order && !error && <OrderMessage type="loading">Loading order details…</OrderMessage>}
+      {order && <>
+        <dl className="mh-order-meta">
+          <div><dt>Order status</dt><dd><StatusBadge status={order.status} /></dd></div>
+          <div><dt>Customer</dt><dd>{[order.first_name, order.last_name].filter(Boolean).join(' ') || 'Unavailable'}</dd></div>
+          <div><dt>Shipping destination</dt><dd>{[order.shipping_city, order.shipping_country].filter(Boolean).join(', ') || 'Unavailable'}</dd></div>
+          <div><dt>Placed</dt><dd>{orderDate(order.created_at)}</dd></div>
+        </dl>
+
+        <h3>Order items</h3>
+        {order.items.length ? (
+          <ul className="mh-lines">
+            {order.items.map((item) => (
+              <li key={item.product_id}>
+                <div><strong>{item.title}</strong><small>{item.quantity} × {orderMoney(item.unit_price, order.currency)}</small></div>
+                <span>{orderMoney(item.line_total, order.currency)}</span>
+              </li>
+            ))}
+          </ul>
+        ) : <OrderMessage>No item details are available for this order.</OrderMessage>}
+        <dl className="mh-totals"><div><dt>Total ({order.currency})</dt><dd>{orderMoney(order.total, order.currency)}</dd></div></dl>
+        {order.nextStatus && (
+          <div className="mh-dialog-actions">
+
+            <button className="mh-button" type="button" disabled={saving} onClick={advance}>
+              {saving ? 'Saving…' : 'Mark as ' + order.nextStatus}
+            </button>
+          </div>
+        )}
+      </>}
+    </OrderDialog>
   )
 }
