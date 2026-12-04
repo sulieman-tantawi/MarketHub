@@ -1,43 +1,37 @@
-import { useEffect, useState } from 'react';
-import { getOrderDetails } from './orders.api';
+import { useEffect, useRef, useState } from 'react';
 
-export default function OrderDetails({ orderId, onClose }) {
+export default function OrderDetails({ api, orderId, onClose }) {
     const [order, setOrder] = useState(null);
     const [error, setError] = useState('');
+    const dialog = useRef(null);
+
+    useEffect(() => { dialog.current.showModal(); }, []);
 
     useEffect(() => {
-        let active = true;
+        const controller = new AbortController();
 
-        getOrderDetails(orderId)
+        api.details(orderId, controller.signal)
             .then(data => {
-                if (active) setOrder(data);
+                if (!controller.signal.aborted) setOrder(data);
             })
             .catch(err => {
-                if (active) setError(err.message);
+                if (!controller.signal.aborted) setError(err.message);
             });
 
-        return () => {
-            active = false;
-        };
-    }, [orderId]);
+        return () => controller.abort();
+    }, [api, orderId]);
 
     return (
-        <div className="order-modal-overlay">
-            <section
-                className="order-modal"
-                role="dialog"
-                aria-modal="true"
-                aria-label="Order details"
-            >
+        <dialog ref={dialog} className="order-modal" onCancel={onClose} aria-label="Order details">
                 <header className="order-modal-header">
                     <h2>Order Details</h2>
                     <button onClick={onClose}>Close</button>
                 </header>
 
                 {error ? (
-                    <p className="orders-error">{error}</p>
+                    <p className="orders-error" role="alert">{error}</p>
                 ) : !order ? (
-                    <p>Loading order...</p>
+                    <p role="status">Loading order…</p>
                 ) : (
                     <>
                         <div className="order-information">
@@ -82,7 +76,6 @@ export default function OrderDetails({ orderId, onClose }) {
                         </div>
                     </>
                 )}
-            </section>
-        </div>
+        </dialog>
     );
 }

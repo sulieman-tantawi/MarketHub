@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { getCustomerOrders } from './orders.api';
 import OrderDetails from './OrderDetails';
 import './orders.css';
 
@@ -13,42 +12,44 @@ const statuses = [
     'refunded'
 ];
 
-export default function CustomerOrdersPage() {
+export default function CustomerOrdersPage({ api, initialOrderId = null }) {
     const [orders, setOrders] = useState([]);
     const [page, setPage] = useState(1);
     const [status, setStatus] = useState('');
     const [hasMore, setHasMore] = useState(false);
-    const [selectedOrder, setSelectedOrder] = useState(null);
+    const [selectedOrder, setSelectedOrder] = useState(initialOrderId);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
 
     useEffect(() => {
-        let active = true;
+        const controller = new AbortController();
 
         async function loadOrders() {
-            setLoading(true);
-            setError('');
 
             try {
-                const data = await getCustomerOrders(page, 10, status);
+                const data = await api.list(page, 10, status, controller.signal);
 
-                if (active) {
+                if (!controller.signal.aborted) {
                     setOrders(data.orders);
                     setHasMore(data.hasMore);
                 }
             } catch (err) {
-                if (active) setError(err.message);
+                if (!controller.signal.aborted) setError(err.message);
             } finally {
-                if (active) setLoading(false);
+                if (!controller.signal.aborted) setLoading(false);
             }
         }
 
         loadOrders();
 
-        return () => {
-            active = false;
-        };
-    }, [page, status]);
+        return () => controller.abort();
+    }, [api, page, status]);
+
+    function changePage(nextPage) {
+        setLoading(true);
+        setError('');
+        setPage(nextPage);
+    }
 
     return (
         <main className="customer-orders">
@@ -62,8 +63,9 @@ export default function CustomerOrdersPage() {
                     value={status}
                     aria-label="Filter by order status"
                     onChange={e => {
+                        if (status === e.target.value) return;
                         setStatus(e.target.value);
-                        setPage(1);
+                        changePage(1);
                     }}
                 >
                     <option value="">All statuses</option>
@@ -77,9 +79,9 @@ export default function CustomerOrdersPage() {
             </header>
 
             {loading ? (
-                <p>Loading orders...</p>
+                <p role="status">Loading orders…</p>
             ) : error ? (
-                <p className="orders-error">{error}</p>
+                <p className="orders-error" role="alert">{error}</p>
             ) : orders.length === 0 ? (
                 <p>No orders found.</p>
             ) : (
@@ -131,7 +133,7 @@ export default function CustomerOrdersPage() {
             <div className="orders-pagination">
                 <button
                     disabled={page === 1 || loading}
-                    onClick={() => setPage(p => p - 1)}
+                    onClick={() => changePage(page - 1)}
                 >
                     Previous
                 </button>
@@ -140,7 +142,7 @@ export default function CustomerOrdersPage() {
 
                 <button
                     disabled={!hasMore || loading || Boolean(error)}
-                    onClick={() => setPage(p => p + 1)}
+                    onClick={() => changePage(page + 1)}
                 >
                     Next
                 </button>
@@ -149,6 +151,7 @@ export default function CustomerOrdersPage() {
             {selectedOrder !== null && (
                 <OrderDetails
                     key={selectedOrder}
+                    api={api}
                     orderId={selectedOrder}
                     onClose={() => setSelectedOrder(null)}
                 />

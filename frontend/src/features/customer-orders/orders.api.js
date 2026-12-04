@@ -1,43 +1,25 @@
-const BASE_URL = 'http://localhost:5000/api/customer-orders';
+const baseUrl = import.meta.env?.VITE_API_URL || 'http://localhost:5000';
 
-// Temporary customer identity for local testing
-const customer = {
-    tenantId: 124,
-    storeId: 124,
-    customerId: 285476
-};
-
-async function request(url) {
-    const response = await fetch(url);
-    const data = await response.json();
-
-    if (!response.ok) {
-        throw new Error(data.message || 'Request failed');
+export function customerOrdersApi(scope, path = '/api/customer-orders') {
+    async function request(suffix, params, signal) {
+        const query = new URLSearchParams({ ...scope, ...params });
+        const response = await fetch(baseUrl + path + suffix + '?' + query, {
+            signal,
+            credentials: 'include'
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.message || 'Unable to load order history.');
+        return data;
     }
 
-    return data;
+    return {
+        list: (page = 1, limit = 10, status = '', signal) =>
+            request('', { page, limit, ...(status ? { status } : {}) }, signal),
+        details: (orderId, signal) => request('/' + encodeURIComponent(orderId), {}, signal)
+    };
 }
 
-export async function getCustomerOrders(
-    page = 1,
-    limit = 10,
-    status = ''
-) {
-    const params = new URLSearchParams({
-        ...customer,
-        page,
-        limit
-    });
-
-    if (status) {
-        params.set('status', status);
-    }
-
-    return request(`${BASE_URL}?${params}`);
-}
-
-export async function getOrderDetails(orderId) {
-    const params = new URLSearchParams(customer);
-
-    return request(`${BASE_URL}/${orderId}?${params}`);
+export function historyOrderId(search) {
+    const id = Number(new URLSearchParams(search).get('orderId'));
+    return Number.isSafeInteger(id) && id > 0 ? id : null;
 }

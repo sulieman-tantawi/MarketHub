@@ -182,3 +182,6 @@
 .orders-pagination {
     color: #334155;
 }
+.order-modal { color: var(--ink, #0f172a); border: 1px solid var(--line, #e2e8f0); max-height: 86vh; max-width: min(92vw, 48rem); }
+.order-modal::backdrop { background: rgb(15 23 42 / 55%); }
+.customer-orders :focus-visible { outline: 2px solid var(--primary-dark, #1e40af); outline-offset: 3px; }
