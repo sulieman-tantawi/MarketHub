@@ -2,7 +2,7 @@ import { useState, useContext } from 'react'
 import { AuthContext } from '../context/auth-context'
 import { accountApi } from '../services/api'
 
-function AccountManagement() {
+function AccountManagement({ preview = false }) {
   const { token, user } = useContext(AuthContext)
 
   const [userId, setUserId] = useState('')
@@ -13,7 +13,7 @@ function AccountManagement() {
   const [message, setMessage] = useState('')
 
   const enabled =
-    import.meta.env.VITE_ENABLE_ACCOUNT_MANAGEMENT === 'true'
+    (import.meta.env.DEV && preview) || import.meta.env.VITE_ENABLE_ACCOUNT_MANAGEMENT === 'true'
 
   const manageableRoles = ['customer', 'staff']
 
