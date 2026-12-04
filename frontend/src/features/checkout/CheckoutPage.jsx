@@ -1,17 +1,23 @@
 import { useEffect, useRef, useState } from 'react'
 import { getCheckoutKey, money } from './checkout-api.js'
+import { OrderMessage, PageHeading } from '../../components/orders/OrderUi.jsx'
+import CountrySelect from '../../components/orders/CountrySelect.jsx'
+
 import './checkout.css'
 
-export default function CheckoutPage({ api, contextKey, onPlaced, onBack, quotePath = '/cart' }) {
+export default function CheckoutPage({ api, contextKey, onPlaced, onBack, quotePath }) {
   const [quote, setQuote] = useState(null)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
   const [pending, setPending] = useState(false)
+
   const inFlight = useRef(false)
 
   useEffect(() => {
     const controller = new AbortController()
-    api.quote(controller.signal).then(setQuote).catch((cause) => {
+    api.quote(controller.signal).then((result) => {
+      if (!controller.signal.aborted) setQuote(result)
+    }).catch((cause) => {
       if (!controller.signal.aborted) setError(cause.message)
     }).finally(() => {
       if (!controller.signal.aborted) setLoading(false)
@@ -31,9 +37,12 @@ export default function CheckoutPage({ api, contextKey, onPlaced, onBack, quoteP
       shippingCountry: String(fields.get('country')).trim().toUpperCase(),
     }
     try {
-      const request = await getCheckoutKey([contextKey, quote.cartFingerprint || quote.items.map(({ productId, quantity }) => [productId, quantity])], shipping)
+
+      const context = [contextKey, quote.cartFingerprint || quote.items.map(({ productId, quantity }) => [productId, quantity])]
+      const request = await getCheckoutKey(context, shipping)
       const order = await api.place(shipping, request.key, quote)
-      onPlaced({ ...order, items: order.items.map((item) => ({ ...item, title: quote.items.find((line) => line.productId === item.productId)?.title })) })
+      const titles = new Map(quote.items.map((item) => [item.productId, item.title]))
+      onPlaced({ ...order, items: order.items.map((item) => ({ ...item, title: titles.get(item.productId) })) })
       request.clear()
     } catch (cause) {
       setError(cause.message)
@@ -43,39 +52,47 @@ export default function CheckoutPage({ api, contextKey, onPlaced, onBack, quoteP
     }
   }
 
+  const back = onBack
+    ? <button className="mh-button mh-button--outline" type="button" onClick={onBack}>Back to cart</button>
+    : quotePath && <a className="mh-button mh-button--outline" href={quotePath}>Checkout setup</a>
+
   return (
-    <main className="mh-order-page">
-      {onBack ? <button type="button" onClick={onBack}>Back to cart</button> : <a href={quotePath}>Back to cart</a>}
-      <h1>Checkout</h1>
-      {loading && <p role="status">Checking items and prices…</p>}
-      {error && <p className="mh-order-error" role="alert">{error}</p>}
+    <section className="mh-page">
+      <PageHeading title="Checkout" description="Review your items and enter your shipping information." action={back} />
+      {loading && <OrderMessage type="loading">Checking items and prices…</OrderMessage>}
+      {error && <OrderMessage type="error">{error}</OrderMessage>}
       {quote && (
-        <div className="mh-checkout-layout">
-          <form className="mh-order-panel" onSubmit={placeOrder}>
+        <div className="mh-checkout-grid">
+          <form className="mh-card mh-checkout-form" onSubmit={placeOrder}>
             <h2>Shipping information</h2>
-            <label htmlFor="checkout-city">City</label>
-            <input id="checkout-city" name="city" autoComplete="address-level2" maxLength={80} required disabled={pending} />
-            <label htmlFor="checkout-country">Country code</label>
-            <input id="checkout-country" name="country" autoComplete="country" placeholder="PS" pattern="[A-Za-z]{2}" maxLength={2} required disabled={pending} />
-            <button type="submit" disabled={pending}>{pending ? 'Placing order…' : 'Place order'}</button>
+            <div className="mh-shipping-fields">
+              <div className="mh-field">
+                <label htmlFor="checkout-city">City</label>
+                <input id="checkout-city" name="city" autoComplete="address-level2"
+                  maxLength={80} required disabled={pending} />
+              </div>
+              <CountrySelect disabled={pending} />
+            </div>
+
+            <button className="mh-button" type="submit" disabled={pending}>{pending ? 'Placing order…' : 'Place order'}</button>
           </form>
-          <section className="mh-order-panel" aria-labelledby="summary-heading">
+          <section className="mh-card mh-checkout-summary" aria-labelledby="summary-heading">
             <h2 id="summary-heading">Order summary</h2>
-            <ul className="mh-order-lines">
+            <ul className="mh-lines">
               {quote.items.map((item) => (
                 <li key={item.productId}>
-                  <span>{item.title} × {item.quantity}</span>
+                  <div><strong>{item.title}</strong><small>{item.quantity} × {money(item.unitPrice, quote.currency)}</small></div>
                   <span>{money(item.lineTotal, quote.currency)}</span>
                 </li>
               ))}
             </ul>
-            <dl className="mh-order-costs">
+            <dl className="mh-totals">
               <div><dt>Subtotal</dt><dd>{money(quote.subtotal, quote.currency)}</dd></div>
               <div><dt>Total ({quote.currency})</dt><dd>{money(quote.total, quote.currency)}</dd></div>
             </dl>
           </section>
         </div>
       )}
-    </main>
+    </section>
   )
 }
