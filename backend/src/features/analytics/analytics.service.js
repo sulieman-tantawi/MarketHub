@@ -80,9 +80,9 @@ async function getDashboard(query) {
   const endSql = toSqlDate(endExclusive);
 
   const [overview, trend, topProducts, statuses] = await Promise.all([
-    repository.getOverview(tenantId, storeId, startSql, endSql),
-    repository.getSalesTrend(tenantId, storeId, startSql, endSql),
-    repository.getTopProducts(tenantId, storeId, startSql, endSql),
+    repository.getOverview(tenantId, storeId, startSql, endSql, stores[0].currency),
+    repository.getSalesTrend(tenantId, storeId, startSql, endSql, stores[0].currency),
+    repository.getTopProducts(tenantId, storeId, startSql, endSql, stores[0].currency),
     repository.getOrderStatuses(tenantId, storeId, startSql, endSql)
   ]);
 
