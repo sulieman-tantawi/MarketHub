@@ -152,7 +152,7 @@ export default function ProductsPage() {
             title: form.title.trim(),
             category: form.category.trim(),
             price: form.price,
-            stockQty: form.stockQty,
+            ...(!isEditing ? { stockQty: form.stockQty } : {}),
             isActive: form.isActive
           })
         }
@@ -192,7 +192,7 @@ export default function ProductsPage() {
     if (busy) return;
 
     const confirmed = window.confirm(
-      `Are you sure you want to permanently delete "${product.title}" (ID: ${product.id})?`
+      `Are you sure you want to archive "${product.title}" (ID: ${product.id})?`
     );
 
     if (!confirmed) return;
@@ -213,7 +213,7 @@ export default function ProductsPage() {
 
       if (!response.ok || !result.success) {
         throw new Error(
-          result.message || 'Failed to delete product'
+          result.message || 'Failed to archive product'
         );
       }
 
@@ -225,13 +225,13 @@ export default function ProductsPage() {
         resetForm();
       }
 
-      setSuccess('Product deleted successfully!');
+      setSuccess('Product archived successfully!');
 
       try {
         await fetchProducts();
       } catch (refreshError) {
         setError(
-          `Product deleted, but list refresh failed: ${refreshError.message}`
+          `Product archived, but list refresh failed: ${refreshError.message}`
         );
       }
     } catch (err) {
@@ -352,6 +352,7 @@ export default function ProductsPage() {
             />
           </label>
 
+          {editingId === null ? (
           <label>
             Stock Quantity
             <input
@@ -365,6 +366,9 @@ export default function ProductsPage() {
               required
             />
           </label>
+          ) : (
+            <p>Manage stock quantities from Inventory.</p>
+          )}
 
           <label>
             <input
@@ -460,7 +464,7 @@ export default function ProductsPage() {
                   >
                     {deletingId === product.id
                       ? 'Deleting...'
-                      : 'Delete'}
+                      : 'Archive'}
                   </button>
                 </td>
               </tr>

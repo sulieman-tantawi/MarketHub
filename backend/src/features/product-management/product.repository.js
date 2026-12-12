@@ -1,5 +1,6 @@
 
 const pool = require('../../config/database');
+const { mutateStock } = require('../inventory/stock-mutation');
 
 // Retrieve products belonging to a specific tenant and store
 async function getProducts(tenantId, storeId) {
@@ -33,38 +34,46 @@ async function storeBelongsToTenant(tenantId, storeId) {
 // Insert a new product
 async function createProduct(product) {
   const {
-    tenantId,
-    storeId,
-    sku,
-    title,
-    category,
-    price,
-    stockQty,
-    isActive
+    tenantId, storeId, sku, title,
+    category, price, stockQty, isActive
   } = product;
 
-  const [result] = await pool.query(
-    `INSERT INTO products
+  const connection = await pool.getConnection();
+
+  try {
+    await connection.beginTransaction();
+
+    const [result] = await connection.query(
+      `INSERT INTO products
        (tenant_id, store_id, sku, title, category,
         price, stock_qty, is_active, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW())`,
-    [
-      tenantId,
-      storeId,
-      sku,
-      title,
-      category,
-      price,
-      stockQty,
-      isActive
-    ]
-  );
+       VALUES (?, ?, ?, ?, ?, ?, 0, ?, NOW())`,
+      [tenantId, storeId, sku, title,
+       category, price, isActive]
+    );
 
-  return result.insertId;
+    if (stockQty > 0) {
+      await mutateStock(connection, {
+        tenantId,
+        storeId,
+        productId: result.insertId,
+        quantityChange: stockQty,
+        reason: 'Initial product stock'
+      });
+    }
+
+    await connection.commit();
+    return result.insertId;
+
+  } catch (error) {
+    await connection.rollback();
+    throw error;
+  } finally {
+    connection.release();
+  }
 }
 
-
- // Find a product belonging to a specific tenant and store
+// Find a product belonging to a specific tenant and store
 async function getProductById(tenantId, storeId, productId) {
   const [rows] = await pool.query(
     `SELECT id
@@ -80,15 +89,8 @@ async function getProductById(tenantId, storeId, productId) {
 // Update an existing product
 async function updateProduct(product) {
   const {
-    tenantId,
-    storeId,
-    productId,
-    sku,
-    title,
-    category,
-    price,
-    stockQty,
-    isActive
+    tenantId, storeId, productId,
+    sku, title, category, price, isActive
   } = product;
 
   const [result] = await pool.query(
@@ -97,21 +99,13 @@ async function updateProduct(product) {
          title = ?,
          category = ?,
          price = ?,
-         stock_qty = ?,
          is_active = ?
      WHERE id = ?
        AND tenant_id = ?
        AND store_id = ?`,
     [
-      sku,
-      title,
-      category,
-      price,
-      stockQty,
-      isActive,
-      productId,
-      tenantId,
-      storeId
+      sku, title, category, price, isActive,
+      productId, tenantId, storeId
     ]
   );
 
@@ -120,7 +114,8 @@ async function updateProduct(product) {
 
 async function deleteProduct(tenantId, storeId, productId) {
   const [result] = await pool.query(
-    `DELETE FROM products
+    `UPDATE products
+     SET is_active = 0
      WHERE id = ? AND tenant_id = ? AND store_id = ?`,
     [productId, tenantId, storeId]
   );
