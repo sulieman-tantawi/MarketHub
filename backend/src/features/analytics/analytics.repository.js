@@ -48,7 +48,7 @@ async function getSalesTrend(tenantId, storeId, startDate, endDate, currency) {
 
 async function getTopProducts(tenantId, storeId, startDate, endDate, currency) {
   const [rows] = await pool.query(
-    `SELECT product.id, product.title, product.sku,
+    `SELECT STRAIGHT_JOIN product.id, product.title, product.sku,
             SUM(oi.quantity) AS unitsSold,
             SUM(oi.line_total) AS grossItemSales
      FROM orders o
