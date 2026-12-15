@@ -1,0 +1,16 @@
+test
+BASELINE
+EXPLAIN
+-> Table scan on <temporary>  (actual time=15119..15119 rows=7 loops=1)\n    -> Aggregate using temporary table  (actual time=15119..15119 rows=7 loops=1)\n        -> Filter: ((`events`.tenant_id = 1) and (`events`.occurred_at >= TIMESTAMP'2026-08-01 00:00:00') and (`events`.occurred_at < TIMESTAMP'2026-09-01 00:00:00'))  (cost=4.23e+6 rows=441988) (actual time=14051..15021 rows=281945 loops=1)\n            -> Table scan on events  (cost=4.23e+6 rows=39.8e+6) (actual time=4.58..13489 rows=44e+6 loops=1)\n
+test
+PARTITIONED
+EXPLAIN
+-> Table scan on <temporary>  (actual time=151..151 rows=7 loops=1)\n    -> Aggregate using temporary table  (actual time=151..151 rows=7 loops=1)\n        -> Filter: ((events_partitioned.tenant_id = 1) and (events_partitioned.occurred_at >= TIMESTAMP'2026-08-01 00:00:00') and (events_partitioned.occurred_at < TIMESTAMP'2026-09-01 00:00:00'))  (cost=120346 rows=596142) (actual time=0.101..63 rows=281945 loops=1)\n            -> Covering index range scan on events_partitioned using idx_events_tenant_date_type over (tenant_id = 1 AND '2026-08-01 00:00:00.000' <= occurred_at < '2026-09-01 00:00:00.000')  (cost=120346 rows=596142) (actual time=0.0991..43.1 rows=281945 loops=1)\n
+event_type	original_count	partitioned_count
+product_view	104680	104680
+page_view	39360	39360
+add_to_cart	45567	45567
+search	10855	10855
+checkout_started	41220	41220
+order_placed	38449	38449
+remove_from_cart	1814	1814

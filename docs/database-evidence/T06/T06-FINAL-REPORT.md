@@ -183,3 +183,19 @@ monitoring and periodic rebalancing.
 - query-benchmark.txt
 - query-benchmark-summary.tsv
 - write-and-sharding.txt
+
+## Full-scale validation
+
+- Dataset: 43,999,992 events.
+- Original query: 12,468 ms.
+- Partitioned query: 5,004 ms.
+- Partitioned query with covering index: 157 ms.
+- Combined speedup: 79.41x.
+- Combined latency reduction: 98.74%.
+- Matching events: 281,945 across seven event types.
+- Single-year pruning: p2026.
+- Cross-year pruning: p2025,p2026.
+
+Measurements are individual executions, not medians.
+The experiment uses an isolated restored database.
+Production deployment and application integration remain pending.
