@@ -1,0 +1,31 @@
+Baseline
+Baseline
+event_type	total
+page_view	7389
+product_view	17832
+search	1981
+add_to_cart	7678
+remove_from_cart	378
+checkout_started	6861
+order_placed	6368
+Partitioned
+Partitioned
+event_type	total
+page_view	7389
+product_view	17832
+search	1981
+add_to_cart	7678
+remove_from_cart	378
+checkout_started	6861
+order_placed	6368
+EXPLAIN
+-> Table scan on <temporary>  (actual time=203..203 rows=7 loops=1)
+    -> Aggregate using temporary table  (actual time=203..203 rows=7 loops=1)
+        -> Filter: ((events_baseline.tenant_id = 1) and (events_baseline.occurred_at >= TIMESTAMP'2025-01-01 00:00:00') and (events_baseline.occurred_at < TIMESTAMP'2026-01-01 00:00:00'))  (cost=100890 rows=11034) (actual time=35.4..186 rows=48487 loops=1)
+            -> Table scan on events_baseline  (cost=100890 rows=993274) (actual time=0.131..148 rows=999992 loops=1)
+
+EXPLAIN
+-> Table scan on <temporary>  (actual time=97.9..97.9 rows=7 loops=1)
+    -> Aggregate using temporary table  (actual time=97.9..97.9 rows=7 loops=1)
+        -> Filter: ((events_partitioned.tenant_id = 1) and (events_partitioned.occurred_at >= TIMESTAMP'2025-01-01 00:00:00') and (events_partitioned.occurred_at < TIMESTAMP'2026-01-01 00:00:00'))  (cost=40380 rows=4415) (actual time=0.0826..80.9 rows=48487 loops=1)
+            -> Table scan on events_partitioned  (cost=40380 rows=397460) (actual time=0.0805..63 rows=400000 loops=1)

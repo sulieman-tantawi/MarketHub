@@ -1,0 +1,4 @@
+Before: 21605.000 ms
+After: 1181.000 ms
+Speedup: 18.29x
+Reduction: 94.53%

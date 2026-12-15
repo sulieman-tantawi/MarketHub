@@ -1,0 +1,7 @@
+Metric	Asynchronous	Semi-synchronous
+Acknowledged_orders	441	431
+Recovered_orders	441	431
+Lost_orders	0	0
+Recovery_rate_percent	100	100
+Detection_ms	193	295
+RTO_ms	593	670

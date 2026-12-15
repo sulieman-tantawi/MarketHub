@@ -1,0 +1,6 @@
+restored_orders
+30
+COUNT(*)	SUM(total)
+1002	138536.59
+id	tenant_id	store_id	status	total
+900000002	1	1	paid	200.00

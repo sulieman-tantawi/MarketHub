@@ -1,0 +1,11 @@
+rank	query	actual_ms	output_rows
+1	Q08 - Top selling products	39724.000	10
+2	Q10 - Tenant event analytics	13702.000	7
+3	Q05 - Payment-aware revenue	2829.000	1
+4	Q07 - Daily captured sales	625.000	31
+5	Q01 - Product management	150.000	50
+6	Q06 - Order status distribution	52.400	7
+7	Q02 - Inventory listing	24.900	2543
+8	Q03 - Merchant order listing	10.100	50
+9	Q04 - Customer order history	5.650	5
+10	Q09 - Product browsing	0.046	50

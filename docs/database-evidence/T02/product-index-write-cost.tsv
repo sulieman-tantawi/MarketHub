@@ -1,0 +1,10 @@
+baseline_rows
+60001
+indexed_rows
+60001
+mode	elapsed_ms
+without_index	62.495000000
+mode	elapsed_ms
+with_index	129.327000000
+changed_rows
+0
