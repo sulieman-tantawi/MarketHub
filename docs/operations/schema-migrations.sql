@@ -1,0 +1,7 @@
+CREATE TABLE IF NOT EXISTS schema_migrations (
+    version VARCHAR(64) PRIMARY KEY,
+    checksum CHAR(64) NOT NULL,
+    applied_by VARCHAR(64) NOT NULL,
+    applied_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    duration_ms INT UNSIGNED NOT NULL
+) ENGINE=InnoDB;

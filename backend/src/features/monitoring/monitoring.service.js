@@ -1,5 +1,6 @@
 const { checkDatabase } = require('./monitoring.repository');
 const { getMetrics } = require('./monitoring.middleware');
+const databaseMonitor = require('./database-monitor.service');
 
 async function getDashboard() {
   const database = await checkDatabase();
@@ -22,7 +23,8 @@ async function getDashboard() {
     },
 
     database,
-    metrics: getMetrics()
+    metrics: getMetrics(),
+    databaseOperations: databaseMonitor.getSnapshot()
   };
 }
 

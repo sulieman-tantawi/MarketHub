@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import './monitoring.css';
+import DatabaseHealth from './DatabaseHealth';
 
 const API_URL =
-  'http://localhost:5000/api/monitoring/dashboard';
+  `${import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000'}/api/monitoring/dashboard`;
 
 function formatUptime(seconds) {
   const days = Math.floor(seconds / 86400);
@@ -29,6 +30,9 @@ function StatCard({ label, value, note, tone = '' }) {
 }
 
 export default function MonitoringPage() {
+  const [credentials, setCredentials] = useState(null);
+  const [accessPassword, setAccessPassword] = useState('');
+
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
@@ -36,6 +40,8 @@ export default function MonitoringPage() {
   const [refreshKey, setRefreshKey] = useState(0);
 
   useEffect(() => {
+    if (!credentials) return;
+
     const controller = new AbortController();
     let timer;
 
@@ -43,7 +49,10 @@ export default function MonitoringPage() {
       try {
         const response = await fetch(API_URL, {
           signal: controller.signal,
-          cache: 'no-store'
+          cache: 'no-store',
+          headers: {
+            Authorization: `Basic ${credentials}`
+          }
         });
 
         const result = await response.json();
@@ -79,7 +88,41 @@ export default function MonitoringPage() {
       controller.abort();
       clearTimeout(timer);
     };
-  }, [autoRefresh, refreshKey]);
+  }, [autoRefresh, refreshKey, credentials]);
+
+
+  if (!credentials) {
+    return (
+      <main className="monitoring-page">
+        <div className="monitoring-container">
+          <section className="monitoring-panel">
+            <h1>Operations Access</h1>
+            <p>Authorized monitoring access only.</p>
+
+            <form onSubmit={event => {
+              event.preventDefault();
+              setCredentials(
+                btoa(`operations:${accessPassword}`)
+              );
+              setAccessPassword('');
+              setLoading(true);
+            }}>
+              <input
+                type="password"
+                placeholder="Operations password"
+                value={accessPassword}
+                onChange={event =>
+                  setAccessPassword(event.target.value)
+                }
+                required
+              />
+              <button type="submit">Sign In</button>
+            </form>
+          </section>
+        </div>
+      </main>
+    );
+  }
 
   const system = data?.system;
   const database = data?.database;
@@ -139,6 +182,14 @@ export default function MonitoringPage() {
         </header>
 
         <section className="monitoring-toolbar">
+          <button onClick={() => {
+            setCredentials(null);
+            setData(null);
+            setError('');
+          }}>
+            Sign Out
+          </button>
+
           <label>
             <input
               type="checkbox"
@@ -318,6 +369,11 @@ export default function MonitoringPage() {
                 </p>
               )}
             </section>
+
+            <DatabaseHealth
+              operations={data.databaseOperations}
+              apiError={Boolean(error)}
+            />
 
             <footer className="monitoring-footer">
               Last updated: {

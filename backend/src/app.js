@@ -12,7 +12,7 @@ const { monitoringMiddleware } = require(
 const app = express();
 
 app.use(cors({
-  origin: 'http://localhost:5173'
+  origin: process.env.FRONTEND_ORIGIN || 'http://localhost:5173'
 }));
 
 app.use(monitoringMiddleware);
@@ -26,5 +26,7 @@ app.get('/api/health', (req, res) => {
 });
 
 app.use('/api/monitoring', monitoringRoutes);
+
+require('./features/monitoring/database-monitor.service').start();
 
 module.exports = app;
