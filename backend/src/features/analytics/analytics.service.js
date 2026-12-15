@@ -79,11 +79,14 @@ async function getDashboard(query) {
   const startSql = toSqlDate(start);
   const endSql = toSqlDate(endExclusive);
 
-  const [overview, trend, topProducts, statuses] = await Promise.all([
+  const [overview, trend, topProducts, statuses, events] = await Promise.all([
     repository.getOverview(tenantId, storeId, startSql, endSql, stores[0].currency),
     repository.getSalesTrend(tenantId, storeId, startSql, endSql, stores[0].currency),
     repository.getTopProducts(tenantId, storeId, startSql, endSql, stores[0].currency),
-    repository.getOrderStatuses(tenantId, storeId, startSql, endSql)
+    repository.getOrderStatuses(tenantId, storeId, startSql, endSql),
+    process.env.PARTITIONED_EVENTS_ENABLED === 'true'
+      ? repository.getEventStats(tenantId, storeId, startSql, endSql)
+      : Promise.resolve(null)
   ]);
 
   return {
@@ -95,7 +98,8 @@ async function getDashboard(query) {
     overview,
     trend,
     topProducts,
-    statuses
+    statuses,
+    events
   };
 }
 
