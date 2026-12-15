@@ -1,0 +1,6 @@
+id	select_type	table	partitions	type	possible_keys	key	key_len	ref	rows	filtered	Extra
+1	SIMPLE	events_partitioned	p2026	ALL	NULL	NULL	NULL	NULL	18027196	1.11	Using where; Using temporary
+id	select_type	table	partitions	type	possible_keys	key	key_len	ref	rows	filtered	Extra
+1	SIMPLE	events_partitioned	p2025,p2026	ALL	NULL	NULL	NULL	NULL	37884590	1.11	Using where; Using temporary
+EXPLAIN
+-> Table scan on <temporary>  (actual time=6660..6660 rows=7 loops=1)\n    -> Aggregate using temporary table  (actual time=6660..6660 rows=7 loops=1)\n        -> Filter: ((events_partitioned.tenant_id = 1) and (events_partitioned.occurred_at >= TIMESTAMP'2026-08-01 00:00:00') and (events_partitioned.occurred_at < TIMESTAMP'2026-09-01 00:00:00'))  (cost=1.92e+6 rows=200262) (actual time=5726..6561 rows=281945 loops=1)\n            -> Table scan on events_partitioned  (cost=1.92e+6 rows=18e+6) (actual time=1.65..5788 rows=18.2e+6 loops=1)\n
