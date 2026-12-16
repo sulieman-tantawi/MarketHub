@@ -1,0 +1,79 @@
++-------------------------+----------------------+-----------------------------+
+| VERSION()               | @@foreign_key_checks | @@session.lock_wait_timeout |
++-------------------------+----------------------+-----------------------------+
+| 8.0.46-0ubuntu0.24.04.6 |                    1 |                    31536000 |
++-------------------------+----------------------+-----------------------------+
++-------------------+--------+------------+-------------+--------------+
+| TABLE_NAME        | ENGINE | TABLE_ROWS | DATA_LENGTH | INDEX_LENGTH |
++-------------------+--------+------------+-------------+--------------+
+| customers         | InnoDB |    1420741 |   170622976 |    115343360 |
+| mh_accounts       | InnoDB |          1 |       16384 |        16384 |
+| mh_customer_links | InnoDB |          2 |       16384 |        32768 |
+| mh_store_access   | InnoDB |          2 |       16384 |            0 |
+| stores            | InnoDB |        200 |       49152 |        32768 |
+| tenants           | InnoDB |        180 |       16384 |            0 |
++-------------------+--------+------------+-------------+--------------+
++-------------------+--------------+-----------------+-------------+--------------------+
+| TABLE_NAME        | COLUMN_NAME  | COLUMN_TYPE     | IS_NULLABLE | COLLATION_NAME     |
++-------------------+--------------+-----------------+-------------+--------------------+
+| customers         | id           | bigint unsigned | NO          | NULL               |
+| customers         | tenant_id    | int unsigned    | NO          | NULL               |
+| customers         | store_id     | int unsigned    | NO          | NULL               |
+| customers         | email        | varchar(190)    | NO          | utf8mb4_0900_ai_ci |
+| customers         | first_name   | varchar(60)     | NO          | utf8mb4_0900_ai_ci |
+| customers         | last_name    | varchar(60)     | NO          | utf8mb4_0900_ai_ci |
+| customers         | phone        | varchar(30)     | YES         | utf8mb4_0900_ai_ci |
+| customers         | city         | varchar(80)     | YES         | utf8mb4_0900_ai_ci |
+| customers         | country_code | char(2)         | NO          | utf8mb4_0900_ai_ci |
+| customers         | created_at   | datetime        | NO          | NULL               |
+| mh_customer_links | account_id   | bigint unsigned | NO          | NULL               |
+| mh_customer_links | store_id     | int unsigned    | NO          | NULL               |
+| mh_customer_links | customer_id  | bigint unsigned | NO          | NULL               |
+| stores            | id           | int unsigned    | NO          | NULL               |
+| stores            | tenant_id    | int unsigned    | NO          | NULL               |
+| stores            | name         | varchar(120)    | NO          | utf8mb4_0900_ai_ci |
+| stores            | slug         | varchar(120)    | NO          | utf8mb4_0900_ai_ci |
+| stores            | currency     | char(3)         | NO          | utf8mb4_0900_ai_ci |
+| stores            | created_at   | datetime        | NO          | NULL               |
++-------------------+--------------+-----------------+-------------+--------------------+
++-------------------+--------------------------+------------+----------------------+
+| TABLE_NAME        | INDEX_NAME               | NON_UNIQUE | columns_in_order     |
++-------------------+--------------------------+------------+----------------------+
+| customers         | PRIMARY                  |          0 | id                   |
+| customers         | uq_customers_store_email |          0 | store_id,email       |
+| mh_customer_links | customer_id              |          1 | customer_id          |
+| mh_customer_links | PRIMARY                  |          0 | account_id,store_id  |
+| mh_customer_links | uq_mh_customer_store     |          0 | store_id,customer_id |
+| stores            | fk_stores_tenant         |          1 | tenant_id            |
+| stores            | PRIMARY                  |          0 | id                   |
+| stores            | uq_stores_slug           |          0 | slug                 |
++-------------------+--------------------------+------------+----------------------+
++-------------------+--------------------------+-------------+-----------------------+------------------------+
+| TABLE_NAME        | CONSTRAINT_NAME          | COLUMN_NAME | REFERENCED_TABLE_NAME | REFERENCED_COLUMN_NAME |
++-------------------+--------------------------+-------------+-----------------------+------------------------+
+| customers         | fk_customers_store       | store_id    | stores                | id                     |
+| mh_customer_links | mh_customer_links_ibfk_1 | account_id  | mh_accounts           | id                     |
+| mh_customer_links | mh_customer_links_ibfk_2 | store_id    | mh_store_access       | store_id               |
+| mh_customer_links | mh_customer_links_ibfk_3 | customer_id | customers             | id                     |
+| stores            | fk_stores_tenant         | tenant_id   | tenants               | id                     |
++-------------------+--------------------------+-------------+-----------------------+------------------------+
++-------------------+
+| invalid_customers |
++-------------------+
+|                 0 |
++-------------------+
++---------------+
+| invalid_links |
++---------------+
+|             0 |
++---------------+
++--------------------+
+| duplicate_accounts |
++--------------------+
+|                  0 |
++--------------------+
++---------------------+
+| duplicate_customers |
++---------------------+
+|                   0 |
++---------------------+

@@ -1,0 +1,69 @@
+--------------
+SET SESSION lock_wait_timeout = 10
+--------------
+
+--------------
+CREATE TEMPORARY TABLE mh_013_preflight (
+    checks_enabled INT NOT NULL CHECK (checks_enabled = 1),
+    engines_ok INT NOT NULL CHECK (engines_ok = 4),
+    matching_columns INT NOT NULL CHECK (matching_columns = 8),
+    bad_links BIGINT NOT NULL CHECK (bad_links = 0),
+    bad_customers BIGINT NOT NULL CHECK (bad_customers = 0),
+    duplicate_accounts BIGINT NOT NULL CHECK (duplicate_accounts = 0),
+    duplicate_customers BIGINT NOT NULL CHECK (duplicate_customers = 0)
+)
+--------------
+
+--------------
+INSERT INTO mh_013_preflight
+SELECT @@foreign_key_checks,
+    (SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE()
+        AND table_name IN ('stores','customers','mh_customer_links','mh_store_access') AND engine='InnoDB'),
+    (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema=DATABASE()
+        AND is_nullable='NO' AND (
+          (column_type='int unsigned' AND (table_name,column_name) IN
+            (('stores','id'),('stores','tenant_id'),('customers','tenant_id'),
+             ('customers','store_id'),('mh_customer_links','store_id')))
+          OR (column_type='bigint unsigned' AND (table_name,column_name) IN
+            (('customers','id'),('mh_customer_links','customer_id'),('mh_customer_links','account_id'))))),
+    (SELECT COUNT(*) FROM mh_customer_links l
+        LEFT JOIN mh_accounts a ON a.id=l.account_id
+        LEFT JOIN mh_store_access x ON x.store_id=l.store_id
+        LEFT JOIN stores s ON s.id=l.store_id
+        LEFT JOIN customers c ON c.id=l.customer_id
+        WHERE a.id IS NULL OR x.store_id IS NULL OR s.id IS NULL OR c.id IS NULL
+           OR c.store_id<>l.store_id OR c.tenant_id<>s.tenant_id),
+    (SELECT COUNT(*) FROM customers c LEFT JOIN stores s ON s.id=c.store_id
+        WHERE s.id IS NULL OR s.tenant_id<>c.tenant_id),
+    (SELECT COUNT(*) FROM (SELECT account_id,store_id FROM mh_customer_links
+        GROUP BY account_id,store_id HAVING COUNT(*)>1) d),
+    (SELECT COUNT(*) FROM (SELECT store_id,customer_id FROM mh_customer_links
+        GROUP BY store_id,customer_id HAVING COUNT(*)>1) d)
+--------------
+
+--------------
+DROP TEMPORARY TABLE mh_013_preflight
+--------------
+
+--------------
+ALTER TABLE stores
+    ADD UNIQUE KEY uq_stores_id_tenant (id,tenant_id)
+--------------
+
+--------------
+ALTER TABLE customers
+    ADD UNIQUE KEY uq_customers_store_id (store_id,id),
+    ADD CONSTRAINT fk_customer_store_tenant FOREIGN KEY (store_id,tenant_id)
+        REFERENCES stores(id,tenant_id)
+--------------
+
+--------------
+ALTER TABLE mh_customer_links
+    ADD CONSTRAINT fk_link_store_customer FOREIGN KEY (store_id,customer_id)
+        REFERENCES customers(store_id,id)
+--------------
+
+
+real	0m28.703s
+user	0m0.010s
+sys	0m0.016s
