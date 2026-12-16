@@ -1,0 +1,20 @@
+{
+  "_index" : "markethub_products_final_validation",
+  "_id" : "2",
+  "_version" : 1,
+  "_seq_no" : 1,
+  "_primary_term" : 1,
+  "found" : true,
+  "_source" : {
+    "id" : "2",
+    "tenant_id" : 1,
+    "store_id" : 1,
+    "sku" : "SKU-001-00002",
+    "title" : "Organic Wool Board Game",
+    "category" : "Toys",
+    "price" : 52.44,
+    "stock_qty" : 612,
+    "is_active" : true,
+    "created_at" : "2022-12-08T22:00:00.000Z"
+  }
+}

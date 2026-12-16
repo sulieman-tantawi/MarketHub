@@ -1,0 +1,3 @@
+health status index                     uuid                   pri rep docs.count docs.deleted store.size pri.store.size dataset.size
+green  open   markethub-logs-2026.12.16 ZuAOWvWoR02jNJALcgxBuA   1   0          4            0        9kb            9kb          9kb
+green  open   markethub-logs-2026.11.29 MDgtsjCeQECEhG5Vc-1qZg   1   0         49            0       50kb           50kb         50kb

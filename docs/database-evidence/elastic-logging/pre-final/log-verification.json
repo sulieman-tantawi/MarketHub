@@ -1,0 +1,67 @@
+{
+  "took" : 23,
+  "timed_out" : false,
+  "_shards" : {
+    "total" : 2,
+    "successful" : 2,
+    "skipped" : 0,
+    "failed" : 0
+  },
+  "hits" : {
+    "total" : {
+      "value" : 3,
+      "relation" : "eq"
+    },
+    "max_score" : 1.0,
+    "hits" : [
+      {
+        "_index" : "markethub-logs-2026.12.16",
+        "_id" : "c9dcc9ae-d4df-4de5-b61c-f1e37bfc5760",
+        "_score" : 1.0,
+        "_source" : {
+          "@timestamp" : "2026-12-16T21:55:39.141Z",
+          "service" : "markethub-backend",
+          "level" : "INFO",
+          "request_id" : "c9dcc9ae-d4df-4de5-b61c-f1e37bfc5760",
+          "method" : "GET",
+          "endpoint" : "/api/health",
+          "status_code" : 200,
+          "response_time_ms" : 0.49,
+          "message" : "GET /api/health completed"
+        }
+      },
+      {
+        "_index" : "markethub-logs-2026.12.16",
+        "_id" : "fba699f2-2c70-49c7-ad0d-97df7e716662",
+        "_score" : 1.0,
+        "_source" : {
+          "@timestamp" : "2026-12-16T21:55:39.148Z",
+          "service" : "markethub-backend",
+          "level" : "INFO",
+          "request_id" : "fba699f2-2c70-49c7-ad0d-97df7e716662",
+          "method" : "GET",
+          "endpoint" : "/api/ready",
+          "status_code" : 200,
+          "response_time_ms" : 1.43,
+          "message" : "GET /api/ready completed"
+        }
+      },
+      {
+        "_index" : "markethub-logs-2026.12.16",
+        "_id" : "fa129346-4916-4e1f-a655-c55109fddcd7",
+        "_score" : 1.0,
+        "_source" : {
+          "@timestamp" : "2026-12-16T21:55:39.153Z",
+          "service" : "markethub-backend",
+          "level" : "WARN",
+          "request_id" : "fa129346-4916-4e1f-a655-c55109fddcd7",
+          "method" : "GET",
+          "endpoint" : "unmatched",
+          "status_code" : 404,
+          "response_time_ms" : 1.37,
+          "message" : "GET unmatched completed"
+        }
+      }
+    ]
+  }
+}
