@@ -1,0 +1,10 @@
+status
+Waiting 70 seconds for scheduler
+test	result
+T12 - Automatic synchronization	PASS
+test	result
+T13 - Automatic queue drain	PASS
+EVENT_NAME	STATUS	LAST_EXECUTED
+events_partitioned_sync_job	DISABLED	2026-12-16 19:48:37
+id	processed_rows	last_success_at	last_batch_rows
+1	8	2026-12-16 19:48:37.246683	0

@@ -1,0 +1,16 @@
+test	result
+T14 - Queue capture 5100	PASS
+test	result
+T15 - First batch 5000	PASS
+test	result
+T16 - Remaining 100	PASS
+test	result
+T17 - Second batch 100	PASS
+test	result
+T18 - All events synchronized	PASS
+test	result
+T19 - Queue empty	PASS
+test_session
+1a7539d6f97911f1b99800155defcbf8
+id	processed_rows	last_success_at	last_batch_rows
+1	5108	2026-12-16 19:49:57.478722	100

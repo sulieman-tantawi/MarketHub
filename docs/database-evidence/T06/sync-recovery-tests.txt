@@ -1,0 +1,12 @@
+test	result
+T07 - Failure detected	PASS
+test	result
+T08 - Target rollback	PASS
+test	result
+T09 - Queue preserved	PASS
+test	result
+T10 - Recovery retry	PASS
+test	result
+T11 - Recovery queue drained	PASS
+id	processed_rows	last_success_at	last_batch_rows
+1	7	2026-12-16 19:47:17.313292	1

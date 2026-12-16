@@ -1,0 +1,22 @@
+Table	Op	Msg_type	Msg_text
+markethub_test_restore.events_write_bench_base	analyze	status	OK
+markethub_test_restore.events_write_bench_indexed	analyze	status	OK
+variant	rows_count
+baseline	100000
+indexed	100000
+Table	Non_unique	Key_name	Seq_in_index	Column_name	Collation	Cardinality	Sub_part	Packed	Null	Index_type	Comment	Index_comment	Visible	Expression
+events_write_bench_base	0	PRIMARY	1	id	A	99034	NULL	NULL		BTREE			YES	NULL
+events_write_bench_base	0	PRIMARY	2	occurred_at	A	99034	NULL	NULL		BTREE			YES	NULL
+events_write_bench_base	1	idx_events_tenant_date_type	1	tenant_id	A	162	NULL	NULL		BTREE			YES	NULL
+events_write_bench_base	1	idx_events_tenant_date_type	2	occurred_at	A	91310	NULL	NULL		BTREE			YES	NULL
+events_write_bench_base	1	idx_events_tenant_date_type	3	event_type	A	83835	NULL	NULL		BTREE			YES	NULL
+Table	Non_unique	Key_name	Seq_in_index	Column_name	Collation	Cardinality	Sub_part	Packed	Null	Index_type	Comment	Index_comment	Visible	Expression
+events_write_bench_indexed	0	PRIMARY	1	id	A	96871	NULL	NULL		BTREE			YES	NULL
+events_write_bench_indexed	0	PRIMARY	2	occurred_at	A	99528	NULL	NULL		BTREE			YES	NULL
+events_write_bench_indexed	1	idx_events_tenant_date_type	1	tenant_id	A	178	NULL	NULL		BTREE			YES	NULL
+events_write_bench_indexed	1	idx_events_tenant_date_type	2	occurred_at	A	74531	NULL	NULL		BTREE			YES	NULL
+events_write_bench_indexed	1	idx_events_tenant_date_type	3	event_type	A	96749	NULL	NULL		BTREE			YES	NULL
+events_write_bench_indexed	1	idx_events_tenant_store_date_type	1	tenant_id	A	212	NULL	NULL		BTREE			YES	NULL
+events_write_bench_indexed	1	idx_events_tenant_store_date_type	2	store_id	A	216	NULL	NULL		BTREE			YES	NULL
+events_write_bench_indexed	1	idx_events_tenant_store_date_type	3	occurred_at	A	99528	NULL	NULL		BTREE			YES	NULL
+events_write_bench_indexed	1	idx_events_tenant_store_date_type	4	event_type	A	99528	NULL	NULL		BTREE			YES	NULL

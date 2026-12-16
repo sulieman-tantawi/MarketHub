@@ -1,0 +1,8 @@
+GET_LOCK('markethub_events_sync',0)
+1
+lock_owner
+3419
+current_connection
+3419
+RELEASE_LOCK('markethub_events_sync')
+1

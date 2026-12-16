@@ -1,0 +1,18 @@
+test	result
+T01 - Queue capture	PASS
+test	result
+T02 - Batch synchronization	PASS
+test	result
+T03 - Queue drained	PASS
+test	result
+T04 - Duplicate prevention	PASS
+test	result
+T05 - Atomic queue rollback	PASS
+test	result
+T06 - Historical event	PASS
+id	processed_rows	last_success_at	last_batch_rows
+1	6	2026-12-16 19:44:54.463330	3
+pending_events
+0
+test_session
+5333d941f97811f1b99800155defcbf8

@@ -1,0 +1,18 @@
+round_no	variant	elapsed_ms	inserted_rows
+1	base	346.210	10000
+1	queue	536.248	10000
+2	base	39.151	10000
+2	queue	88.898	10000
+3	base	39.181	10000
+3	queue	84.252	10000
+4	base	28.681	10000
+4	queue	72.869	10000
+5	base	27.544	10000
+5	queue	67.077	10000
+variant	avg_ms	min_ms	max_ms
+base	96.153	27.544	346.210
+queue	169.869	67.077	536.248
+queue_overhead_pct
+76.66
+pending_after_rollback
+0

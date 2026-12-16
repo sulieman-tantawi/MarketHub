@@ -1,0 +1,19 @@
+round_no	variant	elapsed_ms	inserted_rows
+1	base	65.820	10000
+1	indexed	73.964	10000
+2	base	61.306	10000
+2	indexed	83.707	10000
+3	base	43.759	10000
+3	indexed	55.333	10000
+4	base	122.187	10000
+4	indexed	56.802	10000
+5	base	45.132	10000
+5	indexed	56.662	10000
+variant	avg_ms	min_ms	max_ms
+base	67.641	43.759	122.187
+indexed	65.294	55.333	83.707
+write_overhead_pct
+-3.47
+variant	rows_count
+base	100000
+indexed	100000
