@@ -1,0 +1,5 @@
+backend/src/features/product-browsing/README.md:36:Import browseProducts from product-browsing.repository.js.
+backend/src/features/product-browsing/product-browsing.repository.js:39:async function browseProducts({
+backend/src/features/product-browsing/product-browsing.repository.js:86:module.exports = { browseProducts };
+backend/tests/monitoring/routing.test.js:22:    const { browseProducts } = require('../../src/features/product-browsing/product-browsing.repository');
+backend/tests/monitoring/routing.test.js:29:        return browseProducts({ tenantId: 1, storeId: 1, requireFresh });

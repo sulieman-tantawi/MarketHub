@@ -1,0 +1,22 @@
+backend/.env.example:21:REPLICA_ENABLED=false
+backend/.env.example:22:REPLICA_HOST=
+backend/.env.example:23:REPLICA_PORT=
+backend/.env.example:24:REPLICA_USER=
+backend/.env.example:25:REPLICA_PASSWORD=
+backend/.env.example:34:MONITOR_REPLICA_ENABLED=false
+backend/.env.example:35:MONITOR_REPLICA_HOST=
+backend/.env.example:36:MONITOR_REPLICA_PORT=
+backend/.env.example:37:MONITOR_REPLICA_USER=
+backend/.env.example:38:MONITOR_REPLICA_PASSWORD=
+backend/src/config/replica.js:3:const enabled = process.env.REPLICA_ENABLED === 'true';
+backend/src/config/replica.js:5:if (enabled && ['REPLICA_HOST', 'REPLICA_PORT', 'REPLICA_USER', 'REPLICA_PASSWORD'].some(key => !process.env[key])) {
+backend/src/config/replica.js:11:        host: process.env.REPLICA_HOST || '127.0.0.1',
+backend/src/config/replica.js:12:        port: Number(process.env.REPLICA_PORT || 3308),
+backend/src/config/replica.js:13:        user: process.env.REPLICA_USER,
+backend/src/config/replica.js:14:        password: process.env.REPLICA_PASSWORD,
+backend/src/features/monitoring/infrastructure-metrics.js:83:  if (process.env.MONITOR_REPLICA_ENABLED !== 'true') {
+backend/src/features/monitoring/infrastructure-metrics.js:88:    if (['MONITOR_REPLICA_HOST', 'MONITOR_REPLICA_PORT', 'MONITOR_REPLICA_USER', 'MONITOR_REPLICA_PASSWORD']
+backend/src/features/monitoring/infrastructure-metrics.js:92:        host: process.env.MONITOR_REPLICA_HOST,
+backend/src/features/monitoring/infrastructure-metrics.js:94:          process.env.MONITOR_REPLICA_PORT || 3308
+backend/src/features/monitoring/infrastructure-metrics.js:96:        user: process.env.MONITOR_REPLICA_USER,
+backend/src/features/monitoring/infrastructure-metrics.js:97:        password: process.env.MONITOR_REPLICA_PASSWORD,

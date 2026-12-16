@@ -1,0 +1,254 @@
+
+===== backend/src/composition.js =====
+const { createApp } = require('./app');
+const pool = require('./config/database');
+const { createRedisClient } = require('./config/redis');
+const { getSecret } = require('./utils/token');
+const { createIdentityRepository } = require('./repositories/identity.repository');
+const { createSessionRepository } = require('./repositories/session.repository');
+const { createCartRepository } = require('./repositories/cart.repository');
+const { createSessionService } = require('./services/session.service');
+const { createAuthService } = require('./services/auth.service');
+const { createAccountService } = require('./services/account.service');
+const { createProfileService } = require('./services/profile.service');
+const { createTenantService } = require('./services/tenant.service');
+const { createCartService } = require('./services/cart.service');
+
+const monitor = require('./features/monitoring/database-monitor.service');
+const replica = require('./config/replica');
+
+const administratorRoles = ['admin'];
+
+async function composeApplication() {
+    if (process.env.MARKETHUB_IDENTITY_SCHEMA !== 'proposed-v1' ||
+        process.env.CHECKOUT_IDEMPOTENCY_ENABLED !== 'true' ||
+        ['DB_HOST', 'DB_NAME', 'DB_USER', 'REDIS_URL'].some(key => !process.env[key])) {
+        throw Object.assign(new Error('Explicit identity schema, guard and dependencies required'), { code: 'MISSING_RUNTIME_CONFIGURATION' });
+    }
+    getSecret();
+    const redis = createRedisClient(process.env.REDIS_URL, { allowReconnect: true });
+    const ready = () => Promise.all([
+        pool.query({ sql: 'SELECT 1 FROM mh_accounts LIMIT 0', timeout: 1500 }),
+        redis.ping()
+    ]);
+    async function close() {
+        if (redis.isOpen) redis.destroy();
+        await Promise.all([monitor.stop(), replica?.end(), pool.end()]);
+    }
+    try {
+        // These probes require the exact schema used by the authenticated routes.
+        await pool.query(`SELECT a.id, a.session_generation, l.customer_id, g.permission, s.is_active, r.request_key, p.checkout_order_id,
+                          m.id AS movementId, o.id AS outboxId
+            FROM mh_accounts a, mh_customer_links l, mh_store_grants g, mh_store_access s,
+                 checkout_requests r, payments p, inventory_movements m, product_sync_outbox o LIMIT 0`);
+        if (process.env.MARKETHUB_CUSTOMER_PROVISIONING_STORES) {
+            const [keys] = await pool.query(`SELECT table_name AS child, referenced_table_name AS parent,
+                GROUP_CONCAT(CONCAT(column_name,'=',referenced_column_name) ORDER BY ordinal_position) AS pairs
+                FROM information_schema.key_column_usage
+                WHERE table_schema=DATABASE() AND referenced_table_schema=DATABASE()
+                  AND constraint_name IN ('fk_customer_store_tenant','fk_link_store_customer')
+                GROUP BY table_name, referenced_table_name, constraint_name`);
+            const installed = (child, parent, pairs) =>
+                keys.some(row => row.child === child && row.parent === parent && row.pairs === pairs);
+            if (!installed('customers', 'stores', 'store_id=id,tenant_id=tenant_id') ||
+                !installed('mh_customer_links', 'customers', 'store_id=store_id,customer_id=id')) {
+                throw new Error('Automatic customer enrollment requires migration 013');
+            }
+        }
+        await redis.connect();
+        await ready();
+        const { userRepository, tenantRepository, customerIdentityRepository, cartAccessRepository } = createIdentityRepository(pool);
+        const prefix = process.env.MARKETHUB_REDIS_PREFIX || 'markethub';
+        if (!/^[a-zA-Z0-9:_-]{1,120}$/.test(prefix)) throw new Error('Invalid Redis namespace');
+        const sessionService = createSessionService(createSessionRepository(redis, { prefix: prefix + ':session' }),
+            { ttl: Number(process.env.SESSION_TTL_SECONDS || 3600) });
+        const cartRepository = createCartRepository(redis, { prefix: prefix + ':cart', ttl: Number(process.env.CART_TTL_SECONDS || 604800) });
+        const app = createApp({
+            sessionService, sessionAccount: userRepository.findById, userRepository, customerIdentityRepository, administratorRoles, ready,
+            authService: createAuthService(userRepository, sessionService),
+            profileService: createProfileService(userRepository),
+            accountService: createAccountService(userRepository, { administratorRoles, manageableRoles: ['customer', 'merchant'] }),
+            tenantService: createTenantService(tenantRepository),
+            cartService: createCartService(cartRepository, cartAccessRepository),
+            cartCleanup: cartRepository
+        });
+        monitor.start();
+        return { app, close };
+    } catch (error) {
+        await close();
+        throw error;
+    }
+}
+
+module.exports = { composeApplication };
+
+===== backend/src/config/replica-health.js =====
+const replica = require('./replica');
+
+const MAX_LAG_SECONDS = 2;
+const CACHE_MS = 1000;
+
+let cached = false;
+let checkedAt = 0;
+let pending = null;
+
+async function checkHealth() {
+    if (!replica) return false;
+
+    try {
+        const [[server]] = await replica.query({
+            sql: `
+                SELECT @@server_id AS serverId,
+                       @@read_only AS readOnly,
+                       @@super_read_only AS superReadOnly
+            `,
+            timeout: 2000
+        });
+
+        const [rows] = await replica.query({
+            sql: 'SHOW REPLICA STATUS',
+            timeout: 2000
+        });
+
+        const status = rows[0];
+
+        return Boolean(
+            Number(server.serverId) === 2 &&
+            Number(server.readOnly) === 1 &&
+            Number(server.superReadOnly) === 1 &&
+            rows.length === 1 &&
+            status &&
+            Number(status.Source_Server_Id) === 1 &&
+            status.Replica_IO_Running === 'Yes' &&
+            status.Replica_SQL_Running === 'Yes' &&
+            Number(status.Last_IO_Errno) === 0 &&
+            Number(status.Last_SQL_Errno) === 0 &&
+            status.Seconds_Behind_Source != null &&
+            Number(status.Seconds_Behind_Source) >= 0 &&
+            Number(status.Seconds_Behind_Source) <= MAX_LAG_SECONDS
+        );
+
+    } catch {
+        return false;
+    }
+}
+
+async function isReplicaHealthy() {
+    if (!replica) return false;
+
+    if (Date.now() - checkedAt < CACHE_MS) {
+        return cached;
+    }
+
+    if (!pending) {
+        pending = checkHealth()
+            .then(result => {
+                cached = result;
+                checkedAt = Date.now();
+                return result;
+            })
+            .finally(() => {
+                pending = null;
+            });
+    }
+
+    return pending;
+}
+
+function invalidateReplicaHealth() {
+    cached = false;
+    checkedAt = Date.now();
+}
+
+module.exports = {
+    isReplicaHealthy,
+    invalidateReplicaHealth
+};
+
+===== backend/src/features/product-browsing/product-browsing.repository.js =====
+const primary = require('../../config/database');
+const replica = require('../../config/replica');
+const {
+    isReplicaHealthy,
+    invalidateReplicaHealth
+} = require('../../config/replica-health');
+
+
+const SQL = `
+    SELECT id, sku, title, category, price
+    FROM products
+    WHERE tenant_id = ?
+      AND store_id = ?
+      AND is_active = 1
+      AND id > ?
+    ORDER BY id
+    LIMIT ?
+`;
+
+const fallbackErrors = new Set([
+    'ECONNREFUSED',
+    'ECONNRESET',
+    'ETIMEDOUT',
+    'EHOSTUNREACH',
+    'ENETUNREACH',
+    'EPIPE',
+    'PROTOCOL_CONNECTION_LOST',
+    'PROTOCOL_SEQUENCE_TIMEOUT',
+    'PROTOCOL_ENQUEUE_AFTER_FATAL_ERROR'
+]);
+
+function validateInteger(value, name, min, max) {
+    if (!Number.isSafeInteger(value) ||
+        value < min || value > max) {
+        throw new TypeError(`Invalid ${name}`);
+    }
+}
+
+async function browseProducts({
+    tenantId,
+    storeId,
+    afterId = 0,
+    limit = 50,
+    requireFresh = false
+}) {
+    validateInteger(tenantId, 'tenantId', 1, 4294967295);
+    validateInteger(storeId, 'storeId', 1, 4294967295);
+    validateInteger(afterId, 'afterId', 0, Number.MAX_SAFE_INTEGER);
+    validateInteger(limit, 'limit', 1, 100);
+
+    const params = [tenantId, storeId, afterId, limit];
+
+    if (replica && !requireFresh && await isReplicaHealthy()) {
+        try {
+            const [rows] = await replica.execute({
+                sql: SQL,
+                timeout: 2000
+            }, params);
+
+            return {
+                rows,
+                source: 'replica'
+            };
+        } catch (error) {
+            if (!fallbackErrors.has(error.code)) {
+                throw error;
+            }
+
+            invalidateReplicaHealth();
+
+            console.warn(
+                '[READ ROUTING] Replica unavailable:',
+                error.code
+            );
+        }
+    }
+
+    const [rows] = await primary.execute(SQL, params);
+
+    return {
+        rows,
+        source: 'primary'
+    };
+}
+
+module.exports = { browseProducts };

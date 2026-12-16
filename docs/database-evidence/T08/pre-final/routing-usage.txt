@@ -1,0 +1,13 @@
+backend/src/composition.js:16:const replica = require('./config/replica');
+backend/src/config/replica-health.js:51:async function isReplicaHealthy() {
+backend/src/config/replica-health.js:73:function invalidateReplicaHealth() {
+backend/src/config/replica-health.js:79:    isReplicaHealthy,
+backend/src/config/replica-health.js:80:    invalidateReplicaHealth
+backend/src/config/replica.js:9:const replicaPool = enabled
+backend/src/config/replica.js:23:module.exports = replicaPool;
+backend/src/features/product-browsing/product-browsing.repository.js:2:const replica = require('../../config/replica');
+backend/src/features/product-browsing/product-browsing.repository.js:4:    isReplicaHealthy,
+backend/src/features/product-browsing/product-browsing.repository.js:5:    invalidateReplicaHealth
+backend/src/features/product-browsing/product-browsing.repository.js:6:} = require('../../config/replica-health');
+backend/src/features/product-browsing/product-browsing.repository.js:53:    if (replica && !requireFresh && await isReplicaHealthy()) {
+backend/src/features/product-browsing/product-browsing.repository.js:69:            invalidateReplicaHealth();

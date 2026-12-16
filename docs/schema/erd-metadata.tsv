@@ -1,0 +1,160 @@
+TABLE_NAME	ORDINAL_POSITION	COLUMN_NAME	COLUMN_TYPE	IS_NULLABLE	COLUMN_KEY	EXTRA
+checkout_requests	1	tenant_id	int unsigned	NO	PRI	
+checkout_requests	2	store_id	int unsigned	NO	PRI	
+checkout_requests	3	customer_id	bigint unsigned	NO	PRI	
+checkout_requests	4	request_key	varchar(128)	NO	PRI	
+checkout_requests	5	request_hash	char(64)	NO		
+checkout_requests	6	order_id	bigint unsigned	YES	MUL	
+checkout_requests	7	response_json	json	YES		
+checkout_requests	8	created_at	datetime(6)	NO		DEFAULT_GENERATED
+customers	1	id	bigint unsigned	NO	PRI	auto_increment
+customers	2	tenant_id	int unsigned	NO		
+customers	3	store_id	int unsigned	NO	MUL	
+customers	4	email	varchar(190)	NO		
+customers	5	first_name	varchar(60)	NO		
+customers	6	last_name	varchar(60)	NO		
+customers	7	phone	varchar(30)	YES		
+customers	8	city	varchar(80)	YES		
+customers	9	country_code	char(2)	NO		
+customers	10	created_at	datetime	NO		
+events	1	id	bigint unsigned	NO	PRI	auto_increment
+events	2	tenant_id	int unsigned	NO		
+events	3	store_id	int unsigned	NO		
+events	4	customer_id	bigint unsigned	YES		
+events	5	session_id	char(32)	NO		
+events	6	event_type	enum('page_view','product_view','search','add_to_cart','remove_from_cart','checkout_started','order_placed')	NO		
+events	7	product_id	bigint unsigned	YES		
+events	8	order_id	bigint unsigned	YES		
+events	9	device	enum('desktop','mobile','tablet','app')	NO		
+events	10	country_code	char(2)	NO		
+events	11	properties	json	YES		
+events	12	occurred_at	datetime(3)	NO		
+events_partitioned	1	id	bigint unsigned	NO	PRI	auto_increment
+events_partitioned	2	tenant_id	int unsigned	NO	MUL	
+events_partitioned	3	store_id	int unsigned	NO		
+events_partitioned	4	customer_id	bigint unsigned	YES		
+events_partitioned	5	session_id	char(32)	NO		
+events_partitioned	6	event_type	enum('page_view','product_view','search','add_to_cart','remove_from_cart','checkout_started','order_placed')	NO		
+events_partitioned	7	product_id	bigint unsigned	YES		
+events_partitioned	8	order_id	bigint unsigned	YES		
+events_partitioned	9	device	enum('desktop','mobile','tablet','app')	NO		
+events_partitioned	10	country_code	char(2)	NO		
+events_partitioned	11	properties	json	YES		
+events_partitioned	12	occurred_at	datetime(3)	NO	PRI	
+events_sync_queue	1	event_id	bigint unsigned	NO	PRI	
+events_sync_queue	2	queued_at	datetime(6)	NO		DEFAULT_GENERATED
+events_sync_state	1	id	tinyint unsigned	NO	PRI	
+events_sync_state	2	processed_rows	bigint unsigned	NO		
+events_sync_state	3	last_success_at	datetime(6)	YES		
+events_sync_state	4	last_batch_rows	int unsigned	NO		
+inventory_movements	1	id	bigint unsigned	NO	PRI	auto_increment
+inventory_movements	2	tenant_id	int unsigned	NO	MUL	
+inventory_movements	3	store_id	int unsigned	NO	MUL	
+inventory_movements	4	product_id	bigint unsigned	NO	MUL	
+inventory_movements	5	movement_type	enum('IN','OUT','ADJUSTMENT')	NO		
+inventory_movements	6	quantity_change	int	NO		
+inventory_movements	7	quantity_before	int	NO		
+inventory_movements	8	quantity_after	int	NO		
+inventory_movements	9	reason	varchar(255)	NO		
+inventory_movements	10	created_at	datetime	NO		DEFAULT_GENERATED
+mh_accounts	1	id	bigint unsigned	NO	PRI	auto_increment
+mh_accounts	2	email	varchar(254)	NO	UNI	
+mh_accounts	3	full_name	varchar(100)	NO		
+mh_accounts	4	password_hash	varchar(255)	NO		
+mh_accounts	5	role	enum('customer','merchant','admin')	NO		
+mh_accounts	6	is_active	tinyint(1)	NO		
+mh_accounts	7	session_generation	bigint unsigned	NO		
+mh_customer_links	1	account_id	bigint unsigned	NO	PRI	
+mh_customer_links	2	store_id	int unsigned	NO	PRI	
+mh_customer_links	3	customer_id	bigint unsigned	NO	MUL	
+mh_store_access	1	store_id	int unsigned	NO	PRI	
+mh_store_access	2	is_active	tinyint(1)	NO		
+mh_store_grants	1	account_id	bigint unsigned	NO	PRI	
+mh_store_grants	2	store_id	int unsigned	NO	PRI	
+mh_store_grants	3	permission	enum('orders:read','orders:fulfill','analytics:read','products:read','products:write')	NO	PRI	
+order_items	1	id	bigint unsigned	NO	PRI	auto_increment
+order_items	2	tenant_id	int unsigned	NO		
+order_items	3	order_id	bigint unsigned	NO	MUL	
+order_items	4	product_id	bigint unsigned	NO	MUL	
+order_items	5	quantity	smallint unsigned	NO		
+order_items	6	unit_price	decimal(10,2)	NO		
+order_items	7	line_total	decimal(12,2)	NO		
+orders	1	id	bigint unsigned	NO	PRI	auto_increment
+orders	2	tenant_id	int unsigned	NO	MUL	
+orders	3	store_id	int unsigned	NO	MUL	
+orders	4	customer_id	bigint unsigned	NO	MUL	
+orders	5	order_number	varchar(24)	NO		
+orders	6	status	enum('pending','paid','fulfilled','shipped','delivered','cancelled','refunded','confirmed','processing')	NO		
+orders	7	channel	enum('web','mobile','pos','api')	NO		
+orders	8	currency	char(3)	NO		
+orders	9	subtotal	decimal(12,2)	NO		
+orders	10	shipping_fee	decimal(10,2)	NO		
+orders	11	discount	decimal(10,2)	NO		
+orders	12	total	decimal(12,2)	NO		
+orders	13	item_count	smallint unsigned	NO		
+orders	14	shipping_city	varchar(80)	YES		
+orders	15	shipping_country	char(2)	NO		
+orders	16	created_at	datetime	NO		
+orders	17	updated_at	datetime	NO		
+payments	1	id	bigint unsigned	NO	PRI	auto_increment
+payments	2	tenant_id	int unsigned	NO		
+payments	3	order_id	bigint unsigned	NO	MUL	
+payments	4	provider	enum('card','paypal','cod','bank_transfer','wallet')	NO		
+payments	5	status	enum('authorized','captured','failed','refunded','unpaid')	NO		
+payments	6	amount	decimal(12,2)	NO		
+payments	7	currency	char(3)	NO		
+payments	8	provider_ref	varchar(64)	YES		
+payments	9	created_at	datetime	NO		
+payments	10	checkout_order_id	bigint unsigned	YES	UNI	
+product_sync_outbox	1	id	bigint unsigned	NO	PRI	auto_increment
+product_sync_outbox	2	product_id	bigint unsigned	NO	MUL	
+product_sync_outbox	3	operation	enum('INSERT','UPDATE','DELETE')	NO		
+product_sync_outbox	4	status	enum('pending','processed')	NO	MUL	
+product_sync_outbox	5	attempts	int unsigned	NO		
+product_sync_outbox	6	last_error	text	YES		
+product_sync_outbox	7	created_at	datetime(6)	NO		DEFAULT_GENERATED
+product_sync_outbox	8	next_attempt_at	datetime(6)	NO		DEFAULT_GENERATED
+product_sync_outbox	9	processed_at	datetime(6)	YES		
+products	1	id	bigint unsigned	NO	PRI	auto_increment
+products	2	tenant_id	int unsigned	NO	MUL	
+products	3	store_id	int unsigned	NO	MUL	
+products	4	sku	varchar(40)	NO		
+products	5	title	varchar(200)	NO		
+products	6	category	varchar(60)	NO		
+products	7	price	decimal(10,2)	NO		
+products	8	stock_qty	int	NO		
+products	9	is_active	tinyint(1)	NO		
+products	10	created_at	datetime	NO		
+stores	1	id	int unsigned	NO	PRI	auto_increment
+stores	2	tenant_id	int unsigned	NO	MUL	
+stores	3	name	varchar(120)	NO		
+stores	4	slug	varchar(120)	NO	UNI	
+stores	5	currency	char(3)	NO		
+stores	6	created_at	datetime	NO		
+tenants	1	id	int unsigned	NO	PRI	auto_increment
+tenants	2	name	varchar(120)	NO		
+tenants	3	plan	enum('basic','pro','enterprise')	NO		
+tenants	4	country_code	char(2)	NO		
+tenants	5	created_at	datetime	NO		
+TABLE_NAME	CONSTRAINT_NAME	ORDINAL_POSITION	COLUMN_NAME	REFERENCED_TABLE_NAME	REFERENCED_COLUMN_NAME
+checkout_requests	fk_checkout_request_order	1	order_id	orders	id
+customers	fk_customer_store_tenant	1	store_id	stores	id
+customers	fk_customer_store_tenant	2	tenant_id	stores	tenant_id
+customers	fk_customers_store	1	store_id	stores	id
+inventory_movements	fk_inventory_product	1	product_id	products	id
+inventory_movements	fk_inventory_store	1	store_id	stores	id
+mh_customer_links	fk_link_store_customer	1	store_id	customers	store_id
+mh_customer_links	fk_link_store_customer	2	customer_id	customers	id
+mh_customer_links	mh_customer_links_ibfk_1	1	account_id	mh_accounts	id
+mh_customer_links	mh_customer_links_ibfk_2	1	store_id	mh_store_access	store_id
+mh_customer_links	mh_customer_links_ibfk_3	1	customer_id	customers	id
+mh_store_access	mh_store_access_ibfk_1	1	store_id	stores	id
+mh_store_grants	mh_store_grants_ibfk_1	1	account_id	mh_accounts	id
+mh_store_grants	mh_store_grants_ibfk_2	1	store_id	mh_store_access	store_id
+order_items	fk_items_order	1	order_id	orders	id
+order_items	fk_items_product	1	product_id	products	id
+orders	fk_orders_customer	1	customer_id	customers	id
+orders	fk_orders_store	1	store_id	stores	id
+payments	fk_payments_order	1	order_id	orders	id
+products	fk_products_store	1	store_id	stores	id
+stores	fk_stores_tenant	1	tenant_id	tenants	id

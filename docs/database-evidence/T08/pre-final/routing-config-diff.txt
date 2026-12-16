@@ -1,0 +1,27 @@
+diff --git a/backend/src/config/replica-health.js b/backend/src/config/replica-health.js
+index 8fc9f0e..55cfc2d 100644
+--- a/backend/src/config/replica-health.js
++++ b/backend/src/config/replica-health.js
+@@ -33,6 +33,7 @@ async function checkHealth() {
+             Number(server.superReadOnly) === 1 &&
+             rows.length === 1 &&
+             status &&
++            Number(status.Source_Server_Id) === 1 &&
+             status.Replica_IO_Running === 'Yes' &&
+             status.Replica_SQL_Running === 'Yes' &&
+             Number(status.Last_IO_Errno) === 0 &&
+diff --git a/backend/src/config/replica.js b/backend/src/config/replica.js
+index 2695f21..94320ec 100644
+--- a/backend/src/config/replica.js
++++ b/backend/src/config/replica.js
+@@ -2,6 +2,10 @@ const mysql = require('mysql2/promise');
+ 
+ const enabled = process.env.REPLICA_ENABLED === 'true';
+ 
++if (enabled && ['REPLICA_HOST', 'REPLICA_PORT', 'REPLICA_USER', 'REPLICA_PASSWORD'].some(key => !process.env[key])) {
++    throw new Error('Explicit replica connection required');
++}
++
+ const replicaPool = enabled
+     ? mysql.createPool({
+         host: process.env.REPLICA_HOST || '127.0.0.1',
