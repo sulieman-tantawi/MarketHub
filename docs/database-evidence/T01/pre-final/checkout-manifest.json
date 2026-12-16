@@ -1,0 +1,20 @@
+{
+  "baseUrl": "http://127.0.0.1:5025",
+  "dataset": "markethub_test_restore - full dataset",
+  "mysqlVersion": "8.0.46",
+  "scenarios": [
+    {
+      "name": "Customer Checkout COD",
+      "path": "/api/stores/1/checkout",
+      "tokenEnv": "CUSTOMER_TOKEN",
+      "samples": 30,
+      "warmup": 5,
+      "checkout": {
+        "storeId": 1,
+        "productId": 2,
+        "shippingCity": "Nablus",
+        "shippingCountry": "PS"
+      }
+    }
+  ]
+}

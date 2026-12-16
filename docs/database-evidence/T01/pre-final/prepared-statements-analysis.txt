@@ -1,0 +1,98 @@
++-----------------------------------+
+| section                           |
++-----------------------------------+
+| 01 - PREPARED STATEMENTS COVERAGE |
++-----------------------------------+
++--------------------+-------------------+------------------+
+| prepared_instances | unique_statements | total_executions |
++--------------------+-------------------+------------------+
+|                 40 |                25 |             1897 |
++--------------------+-------------------+------------------+
++---------------------------------+
+| section                         |
++---------------------------------+
+| 02 - TOP 20 PREPARED STATEMENTS |
++---------------------------------+
++--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+-----------+------------+----------+---------+---------------+---------------+--------+
+| statement_shape                                                                                                                                                                                                                                                                                              | instances | executions | total_ms | mean_ms | rows_examined | rows_affected | errors |
++--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+-----------+------------+----------+---------+---------------+---------------+--------+
+| SELECT COUNT(*) AS totalProducts, COALESCE(SUM(stock_qty),0) AS totalUnits,
+            COUNT(CASE WHEN stock_qty BETWEEN 1 AND 10 THEN 1 END) AS lowStock,
+            COUNT(CASE WHEN stock_qty = 0 THEN 1 END) AS outOfStock
+     FROM products WHERE tenant_id = ? AND store_id = ?                      |         2 |         36 |   69.990 |   1.944 |         91548 |             0 |      0 |
+| SELECT CAST(id AS CHAR) AS id, email, full_name AS fullName, password_hash AS passwordHash, role, is_active AS isActive, CAST(session_generation AS CHAR) AS sessionGeneration FROM mh_accounts WHERE id = CAST(? AS UNSIGNED)                                                                               |         3 |        541 |   52.896 |   0.098 |           541 |             0 |      0 |
+| SELECT o.*, p.provider AS payment_provider, p.status AS payment_status, p.amount AS payment_amount, p.currency AS payment_currency, (p.checkout_order_id IS NOT NULL) AS managed_checkout
+         FROM (
+            SELECT id, tenant_id, order_number, status, total, currency, item_count, created_at
+   |         2 |         36 |   35.194 |   0.978 |          3816 |             0 |      0 |
+| SELECT s.tenant_id AS tenantId, s.id AS storeId, CAST(c.id AS CHAR) AS customerId
+            FROM mh_customer_links l
+            JOIN mh_accounts a ON a.id = l.account_id AND a.is_active AND a.role = 'customer'
+            JOIN mh_store_access access ON access.store_id = l.store_id AND access.is_a |         2 |        176 |   25.995 |   0.148 |           176 |             0 |      0 |
+| SELECT g.permission FROM mh_store_grants g
+                    JOIN mh_accounts a ON a.id = g.account_id AND a.is_active AND a.role = 'merchant'
+                    JOIN mh_store_access access ON access.store_id = g.store_id AND access.is_active
+                    WHERE g.account_id = CAST(? AS UNS |         3 |        180 |   22.585 |   0.125 |           900 |             0 |      0 |
+| UPDATE checkout_requests SET order_id = ?, response_json = ?
+         WHERE tenant_id = ? AND store_id = ? AND customer_id = ? AND request_key = ?                                                                                                                                                           |         1 |         35 |   12.718 |   0.363 |            35 |            35 |      0 |
+| SELECT store_id AS id, is_active AS active FROM mh_store_access WHERE store_id = ?                                                                                                                                                                                                                           |         3 |        180 |   10.926 |   0.061 |           180 |             0 |      0 |
+| INSERT INTO orders (
+            tenant_id, store_id, customer_id,
+            order_number, status, channel,
+            currency, subtotal, shipping_fee,
+            discount, total, item_count,
+            shipping_city, shipping_country,
+            created_at, updated_at
+        )
+        VALUE |         1 |         35 |    9.400 |   0.269 |             0 |            35 |      0 |
+| SELECT request_hash, response_json FROM checkout_requests
+         WHERE tenant_id = ? AND store_id = ? AND customer_id = ? AND request_key = ?                                                                                                                                                              |         1 |         35 |    9.289 |   0.265 |             0 |             0 |      0 |
+| INSERT INTO checkout_requests (tenant_id, store_id, customer_id, request_key, request_hash)
+         VALUES (?, ?, ?, ?, ?)
+         ON DUPLICATE KEY UPDATE request_key = checkout_requests.request_key                                                                                                     |         1 |         35 |    8.997 |   0.257 |             0 |            35 |      0 |
+| SELECT o.*, p.provider AS payment_provider, p.status AS payment_status, p.amount AS payment_amount, p.currency AS payment_currency, (p.checkout_order_id IS NOT NULL) AS managed_checkout
+         FROM (
+            SELECT id, tenant_id, order_number, status, total, currency, item_count, created_at
+   |         2 |         36 |    8.641 |   0.240 |           216 |             0 |      0 |
+| SELECT m.id, m.product_id, p.title AS product_title, p.sku, m.movement_type,
+            m.quantity_change, m.quantity_before, m.quantity_after, m.reason, m.created_at
+     FROM inventory_movements m JOIN products p ON p.id = m.product_id
+       AND p.tenant_id = m.tenant_id AND p.store_id = m.store |         2 |         36 |    7.565 |   0.210 |           108 |             0 |      0 |
+| INSERT INTO order_items (
+            tenant_id, order_id, product_id,
+            quantity, unit_price, line_total
+        )
+        VALUES (?, ?, ?, ?, ?, ?)                                                                                                                                              |         1 |         35 |    7.255 |   0.207 |             0 |            35 |      0 |
+| SELECT tenant_id AS tenantId, id AS storeId FROM stores WHERE id = ?                                                                                                                                                                                                                                         |         2 |        108 |    6.511 |   0.060 |           108 |             0 |      0 |
+| INSERT INTO payments (
+            tenant_id, order_id, provider, status, amount, currency, created_at, checkout_order_id
+         ) VALUES (?, ?, ?, ?, ?, ?, NOW(), ?)                                                                                                                                     |         1 |         35 |    6.358 |   0.182 |             0 |            35 |      0 |
+| SELECT id
+         FROM customers
+         WHERE tenant_id = ?
+           AND store_id = ?
+           AND id = ?                                                                                                                                                                                             |         1 |         70 |    5.312 |   0.076 |            70 |             0 |      0 |
+| SELECT request_hash, response_json FROM checkout_requests
+         WHERE tenant_id = ? AND store_id = ? AND customer_id = ? AND request_key = ?
+         FOR UPDATE                                                                                                                                          |         1 |         35 |    3.565 |   0.102 |            35 |             0 |      0 |
+| SELECT CAST(id AS CHAR) AS id, email, full_name AS fullName, password_hash AS passwordHash, role, is_active AS isActive, CAST(session_generation AS CHAR) AS sessionGeneration FROM mh_accounts WHERE email = ?                                                                                              |         1 |          6 |    3.549 |   0.592 |             6 |             0 |      0 |
+| SELECT p.id FROM products p
+                    JOIN stores s ON s.id = p.store_id AND s.tenant_id = p.tenant_id
+                    WHERE p.store_id = ? AND p.id = CAST(? AS UNSIGNED) AND p.is_active                                                                                                     |         1 |         35 |    3.333 |   0.095 |            35 |             0 |      0 |
+| SELECT currency FROM stores WHERE tenant_id = ? AND id = ?                                                                                                                                                                                                                                                   |         1 |         35 |    2.847 |   0.081 |            35 |             0 |      0 |
++--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+-----------+------------+----------+---------+---------------+---------------+--------+
++--------------------------------+
+| section                        |
++--------------------------------+
+| 03 - PREPARED STATEMENT HEALTH |
++--------------------------------+
++---------------------------------------------+-------+
+| Variable_name                               | Value |
++---------------------------------------------+-------+
+| Performance_schema_prepared_statements_lost | 0     |
++---------------------------------------------+-------+
++------------------------------------------------------+-------+
+| Variable_name                                        | Value |
++------------------------------------------------------+-------+
+| performance_schema_max_prepared_statements_instances | -1    |
++------------------------------------------------------+-------+

@@ -1,0 +1,37 @@
+{
+  "baseUrl": "http://127.0.0.1:5025",
+  "dataset": "markethub_test_restore - full dataset",
+  "mysqlVersion": "8.0.46",
+  "scenarios": [
+    {
+      "name": "Merchant Products",
+      "path": "/api/stores/1/products",
+      "tokenEnv": "MERCHANT_TOKEN"
+    },
+    {
+      "name": "Inventory Summary",
+      "path": "/api/stores/1/products/summary",
+      "tokenEnv": "MERCHANT_TOKEN"
+    },
+    {
+      "name": "Inventory Movements",
+      "path": "/api/stores/1/products/movements",
+      "tokenEnv": "MERCHANT_TOKEN"
+    },
+    {
+      "name": "Merchant Dashboard",
+      "path": "/api/stores/1/analytics/dashboard?startDate=2026-08-01&endDate=2026-08-31",
+      "tokenEnv": "MERCHANT_TOKEN"
+    },
+    {
+      "name": "Merchant Orders",
+      "path": "/api/stores/1/merchant-orders",
+      "tokenEnv": "MERCHANT_TOKEN"
+    },
+    {
+      "name": "Customer Order History",
+      "path": "/api/stores/1/customer-orders",
+      "tokenEnv": "CUSTOMER_TOKEN"
+    }
+  ]
+}

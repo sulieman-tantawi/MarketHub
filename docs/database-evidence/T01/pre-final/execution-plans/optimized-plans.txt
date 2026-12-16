@@ -1,0 +1,49 @@
+active_database
+markethub_test_restore
+mysql_version
+8.0.46-0ubuntu0.24.04.6
+Q01 - Forced composite index
+Q01 - Forced composite index
+EXPLAIN
+-> Limit: 50 row(s)  (cost=330 rows=50) (actual time=0.717..0.766 rows=50 loops=1)
+    -> Index lookup on products using idx_products_tenant_store_id (tenant_id=1, store_id=1) (reverse)  (cost=330 rows=300) (actual time=0.716..0.764 rows=50 loops=1)
+
+Q08 - STRAIGHT_JOIN comparison
+Q08 - STRAIGHT_JOIN comparison
+EXPLAIN
+-> Limit: 10 row(s)  (actual time=1149..1149 rows=10 loops=1)
+    -> Sort: unitsSold DESC, grossItemSales DESC, limit input to 10 row(s) per chunk  (actual time=1149..1149 rows=10 loops=1)
+        -> Table scan on <temporary>  (actual time=1148..1148 rows=2543 loops=1)
+            -> Aggregate using temporary table  (actual time=1148..1148 rows=2543 loops=1)
+                -> Nested loop inner join  (cost=88851 rows=3.73) (actual time=2.92..1042 rows=82712 loops=1)
+                    -> Nested loop inner join  (cost=88769 rows=74.5) (actual time=2.59..911 rows=82712 loops=1)
+                        -> Nested loop inner join  (cost=88044 rows=305) (actual time=2.48..542 rows=34476 loops=1)
+                            -> Filter: ((o.currency = <cache>((@currency))) and (o.`status` not in ('cancelled','refunded')))  (cost=81520 rows=6110) (actual time=2.37..138 rows=35261 loops=1)
+                                -> Index range scan on o using idx_orders_merchant_recent over (tenant_id = 1 AND store_id = 1 AND '2026-08-01 00:00:00' <= created_at < '2026-09-01 00:00:00'), with index condition: ((o.store_id = 1) and (o.tenant_id = 1) and (o.created_at >= TIMESTAMP'2026-08-01 00:00:00') and (o.created_at < TIMESTAMP'2026-09-01 00:00:00'))  (cost=81520 rows=78554) (actual time=2.36..130 rows=38317 loops=1)
+                            -> Filter: ((pay.currency = <cache>((@currency))) and (pay.`status` = 'captured') and (pay.id = coalesce((select #2),(select #3))))  (cost=0.968 rows=0.05) (actual time=0.0113..0.0113 rows=0.978 loops=35261)
+                                -> Single-row index lookup on pay using PRIMARY (id=coalesce((select #2),(select #3)))  (cost=0.968 rows=1) (actual time=0.00818..0.00819 rows=0.991 loops=35261)
+                                -> Select #2 (subquery in condition; dependent)
+                                    -> Filter: (payments.tenant_id = o.tenant_id)  (cost=0.978 rows=0.1) (actual time=703e-6..703e-6 rows=0 loops=104672)
+                                        -> Single-row index lookup on payments using uq_payments_checkout_order (checkout_order_id=o.id)  (cost=0.978 rows=1) (actual time=629e-6..629e-6 rows=0 loops=104672)
+                                -> Select #3 (subquery in condition; dependent)
+                                    -> Aggregate: max(payments.id)  (cost=1 rows=1) (actual time=0.00232..0.00234 rows=1 loops=104672)
+                                        -> Filter: (payments.tenant_id = o.tenant_id)  (cost=0.991 rows=0.101) (actual time=0.00188..0.00212 rows=0.997 loops=104672)
+                                            -> Index lookup on payments using fk_payments_order (order_id=o.id)  (cost=0.991 rows=1.01) (actual time=0.00177..0.00197 rows=0.997 loops=104672)
+                        -> Filter: (oi.tenant_id = 1)  (cost=2.13 rows=0.244) (actual time=0.00976..0.0105 rows=2.4 loops=34476)
+                            -> Index lookup on oi using fk_items_order (order_id=o.id)  (cost=2.13 rows=2.44) (actual time=0.00963..0.0103 rows=2.4 loops=34476)
+                    -> Filter: ((p.store_id = 1) and (p.tenant_id = 1))  (cost=0.996 rows=0.05) (actual time=0.00142..0.00147 rows=1 loops=82712)
+                        -> Single-row index lookup on p using PRIMARY (id=oi.product_id)  (cost=0.996 rows=1) (actual time=0.0013..0.00131 rows=1 loops=82712)
+
+Q10 - Partitioned store event analytics
+Q10 - Partitioned store event analytics
+EXPLAIN
+-> Sort: events_partitioned.event_type  (actual time=189..189 rows=7 loops=1)
+    -> Table scan on <temporary>  (actual time=189..189 rows=7 loops=1)
+        -> Aggregate using temporary table  (actual time=189..189 rows=7 loops=1)
+            -> Filter: ((events_partitioned.store_id = 1) and (events_partitioned.tenant_id = 1) and (events_partitioned.occurred_at >= TIMESTAMP'2026-08-01 00:00:00') and (events_partitioned.occurred_at < TIMESTAMP'2026-09-01 00:00:00'))  (cost=115016 rows=563754) (actual time=0.137..91.9 rows=281079 loops=1)
+                -> Covering index range scan on events_partitioned using idx_events_tenant_store_date_type over (tenant_id = 1 AND store_id = 1 AND '2026-08-01 00:00:00.000' <= occurred_at < '2026-09-01 00:00:00.000')  (cost=115016 rows=563754) (actual time=0.136..67.7 rows=281079 loops=1)
+
+Q10 - Partition pruning
+Q10 - Partition pruning
+id	select_type	table	partitions	type	possible_keys	key	key_len	ref	rows	filtered	Extra
+1	SIMPLE	events_partitioned	p2026	range	idx_events_tenant_date_type,idx_events_tenant_store_date_type	idx_events_tenant_store_date_type	15	NULL	563754	100.00	Using where; Using index; Using temporary; Using filesort

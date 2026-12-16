@@ -1,0 +1,4 @@
+digest	shape	executions	total_ms	mean_ms	examined	sent	temporary_tables	disk_tables	sorted_rows
+b9dbf03e6076226700262b00e790766600e3aea51b38bd6c731fda8aeb57abee	UPDATE `products` SET `stock_qty` = ? WHERE `id` = ? AND `tenant_id` = ? AND `store_id` = ?	35	20.0506	0.5729	35	0	0	0	0
+fb77fe247ef9e310a244c3481dd1dc4f1a6d8df297c086f46025e4b695fc3976	INSERT INTO `inventory_movements` ( `tenant_id` , `store_id` , `product_id` , `movement_type` , `quantity_change` , `quantity_before` , `quantity_after` , `reason` ) VALUES (...)	35	5.4532	0.1558	0	0	0	0	0
+c2f61ff32c9571fda36dd78465fc4ac59aacdd9f4773f4135c31b9f72a5109c9	SELECT `id` , `stock_qty` , `is_active` FROM `products` WHERE `id` = ? AND `tenant_id` = ? AND `store_id` = ? FOR UPDATE	35	4.3298	0.1237	35	35	0	0	0

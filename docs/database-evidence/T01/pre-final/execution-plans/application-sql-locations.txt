@@ -1,0 +1,5 @@
+backend/src/features/analytics/analytics.repository.js:18:         THEN 1 END) AS revenueOrders,
+backend/src/features/analytics/analytics.repository.js:20:         THEN p.amount END), 0) AS averageOrderValue
+backend/src/features/analytics/analytics.repository.js:51:    `SELECT STRAIGHT_JOIN product.id, product.title, product.sku,
+backend/src/features/analytics/analytics.repository.js:53:            SUM(oi.line_total) AS grossItemSales
+backend/src/features/analytics/analytics.repository.js:65:     ORDER BY unitsSold DESC, grossItemSales DESC

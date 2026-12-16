@@ -1,0 +1,15 @@
+active_database
+markethub_test_restore
+EXPLAIN
+-> Aggregate: avg((case when ((p.`status` = 'captured') and (p.currency = o.currency) and (o.currency = 'ILS') and (o.`status` not in ('cancelled','refunded'))) then p.amount end)), sum((case when ((p.`status` = 'captured') and (p.currency = o.currency) and (o.currency = 'ILS') and (o.`status` not in ('cancelled','refunded'))) then p.amount else 0 end)), count(0), count((case when ((p.`status` = 'captured') and (p.currency = o.currency) and (o.currency = 'ILS') and (o.`status` not in ('cancelled','refunded'))) then 1 end))  (cost=171819 rows=1) (actual time=1085..1085 rows=1 loops=1)
+    -> Nested loop left join  (cost=163963 rows=78554) (actual time=45.3..1039 rows=38317 loops=1)
+        -> Index range scan on o using idx_orders_merchant_recent over (tenant_id = 1 AND store_id = 1 AND '2026-08-01 00:00:00' <= created_at < '2026-09-01 00:00:00'), with index condition: ((o.store_id = 1) and (o.tenant_id = 1) and (o.created_at >= TIMESTAMP'2026-08-01 00:00:00') and (o.created_at < TIMESTAMP'2026-09-01 00:00:00'))  (cost=80620 rows=78554) (actual time=33.7..361 rows=38317 loops=1)
+        -> Filter: ((p.order_id = o.id) and (p.tenant_id = 1) and (p.id = coalesce((select #2),(select #3))))  (cost=0.961 rows=1) (actual time=0.0175..0.0175 rows=0.967 loops=38317)
+            -> Single-row index lookup on p using PRIMARY (id=coalesce((select #2),(select #3)))  (cost=0.961 rows=1) (actual time=0.0141..0.0141 rows=0.967 loops=38317)
+            -> Select #2 (subquery in condition; dependent)
+                -> Filter: (payments.tenant_id = o.tenant_id)  (cost=0.971 rows=0.1) (actual time=773e-6..773e-6 rows=0 loops=112451)
+                    -> Single-row index lookup on payments using uq_payments_checkout_order (checkout_order_id=o.id)  (cost=0.971 rows=1) (actual time=693e-6..693e-6 rows=0 loops=112451)
+            -> Select #3 (subquery in condition; dependent)
+                -> Aggregate: max(payments.id)  (cost=0.994 rows=1) (actual time=0.00424..0.00426 rows=1 loops=112451)
+                    -> Filter: (payments.tenant_id = o.tenant_id)  (cost=0.984 rows=0.101) (actual time=0.00372..0.00398 rows=1.02 loops=112451)
+                        -> Index lookup on payments using fk_payments_order (order_id=o.id)  (cost=0.984 rows=1.01) (actual time=0.00359..0.00381 rows=1.02 loops=112451)
