@@ -70,7 +70,7 @@ export default function GrantAccessDialog({ merchants, stores, initial = {}, has
               const note = suspended ? ' (account suspended)' : assigned ? ' (already has access)' : '';
               return (
                 <option key={m.id} value={m.id} disabled={(suspended || assigned) && m.id !== merchantId}>
-                  {`${m.name} · ${m.company}${note}`}
+                  {`${m.name}${m.email ? ` (${m.email})` : ''}${note}`}
                 </option>
               );
             })}
