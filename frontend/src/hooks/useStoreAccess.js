@@ -13,8 +13,6 @@ import {
   revokeStoreAccess,
 } from '../services/access/accessService.js';
 
-import { ACCESS_STATUS } from '../services/access/accessTypes.js';
-
 export default function useStoreAccess() {
   const [storeAccess, setStoreAccess] = useState(null);
   const [merchantAccess, setMerchantAccess] = useState(null);
@@ -90,11 +88,12 @@ export default function useStoreAccess() {
   }, [notice]);
 
   const grant = useCallback(
-    async ({ merchantId, storeId }) => {
+    async ({ merchantId, storeId, permissions }) => {
       try {
         const { merchant, store } = await grantStoreAccess({
           merchantId,
           storeId,
+          permissions,
         });
 
         await load({ silent: true });
@@ -118,17 +117,18 @@ export default function useStoreAccess() {
   );
 
   const revoke = useCallback(
-    async (assignmentId) => {
+    async ({ merchantId, storeId }) => {
       try {
         const { merchant, store } = await revokeStoreAccess({
-          assignmentId,
+          merchantId,
+          storeId,
         });
 
         await load({ silent: true });
 
         setNotice({
           type: 'success',
-          text: `${merchant.name}’s access to ${store.name} was revoked.`,
+          text: `${merchant.name}'s access to ${store.name} was revoked.`,
         });
 
         return { ok: true };
@@ -147,14 +147,14 @@ export default function useStoreAccess() {
   const hasActiveGrant = useCallback(
     (merchantId, storeId) => {
       const entry = storeAccess?.find(
-        (item) => item.store.id === storeId
+        (item) => String(item.store.id) === String(storeId)
       );
 
       return Boolean(
         entry?.grants.some(
           (grantItem) =>
-            grantItem.merchant.id === merchantId &&
-            grantItem.status === ACCESS_STATUS.ACTIVE
+            String(grantItem.merchant.id) === String(merchantId) &&
+            grantItem.permissions.length > 0
         )
       );
     },

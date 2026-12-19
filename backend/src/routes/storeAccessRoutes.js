@@ -1,3 +1,4 @@
+
 'use strict';
 
 const express = require('express');
@@ -47,8 +48,8 @@ function createStoreAccessRouter({
 
   router.post('/store-access', controller.grantStoreAccess);
 
-  router.post(
-    '/store-access/:assignmentId/revoke',
+  router.delete(
+    '/store-access/:merchantId/:storeId',
     controller.revokeStoreAccess
   );
 

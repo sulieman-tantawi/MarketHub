@@ -1,6 +1,5 @@
 
 import AccessRow from './AccessRow.jsx';
-import AccessImage from './AccessImage.jsx';
 import { MERCHANT_STATUS } from '../../services/access/accessTypes.js';
 import { pluralize } from '../../utils/format.js';
 
@@ -11,11 +10,6 @@ export default function MerchantAccessList({ items, onGrant, onRevoke }) {
       {items.map(({ merchant, grants, activeCount }) => {
         const suspended = merchant.status === MERCHANT_STATUS.SUSPENDED;
 
-        const merchantDetails = [
-          merchant.email,
-          merchant.company,
-        ].filter(Boolean).join(' | ');
-
         return (
           <article
             key={merchant.id}
@@ -23,15 +17,9 @@ export default function MerchantAccessList({ items, onGrant, onRevoke }) {
             aria-label={`${merchant.name} access`}
           >
             <header className="access-card__head">
-              <AccessImage
-                src={merchant.avatar}
-                label={merchant.name}
-                className="access-card__avatar"
-              />
-
               <div className="access-card__title">
                 <h3>{merchant.name}</h3>
-                {merchantDetails && <p>{merchantDetails}</p>}
+                {merchant.email && <p>{merchant.email}</p>}
               </div>
 
               <span className={`status status--${merchant.status}`}>
@@ -63,32 +51,25 @@ export default function MerchantAccessList({ items, onGrant, onRevoke }) {
               </p>
             ) : (
               <ul className="access-grants">
-                {grants.map((grant) => {
-                  const storeDetails = [
-                    grant.store.location,
-                    `/store/${grant.store.slug}`,
-                  ].filter(Boolean).join(' | ');
-
-                  return (
-                    <li key={grant.id}>
-                      <AccessRow
-                        image={grant.store.logo}
-                        title={grant.store.name}
-                        titleTo={`/store/${grant.store.slug}`}
-                        subtitle={storeDetails}
-                        grant={grant}
-                        revokeLabel={`Revoke ${merchant.name}'s access to ${grant.store.name}`}
-                        onRevoke={() =>
-                          onRevoke({
-                            grantId: grant.id,
-                            merchant,
-                            store: grant.store,
-                          })
-                        }
-                      />
-                    </li>
-                  );
-                })}
+                {grants.map((grant) => (
+                  <li key={`${merchant.id}-${grant.store.id}`}>
+                    <AccessRow
+                      title={grant.store.name}
+                      titleTo={`/store/${grant.store.slug}`}
+                      subtitle={`/store/${grant.store.slug}`}
+                      grant={grant}
+                      revokeLabel={`Revoke ${merchant.name}'s access to ${grant.store.name}`}
+                      onRevoke={() =>
+                        onRevoke({
+                          merchant,
+                          store: grant.store,
+                          merchantId: merchant.id,
+                          storeId: grant.store.id,
+                        })
+                      }
+                    />
+                  </li>
+                ))}
               </ul>
             )}
           </article>

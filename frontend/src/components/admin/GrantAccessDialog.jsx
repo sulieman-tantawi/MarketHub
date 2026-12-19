@@ -1,76 +1,145 @@
-// src/components/admin/GrantAccessDialog.jsx
+
 import { useId, useState } from 'react';
 import Modal from '../common/Modal.jsx';
-import { MERCHANT_STATUS, getErrorMessage } from '../../services/access/accessTypes.js';
 
-/**
- * Grants one merchant access to one store.
- * Duplicate and suspended choices are disabled here as a convenience only.
- * The service rejects them too, and the backend must as well, because stale
- * data or a direct API call can bypass this UI.
- */
-export default function GrantAccessDialog({ merchants, stores, initial = {}, hasActiveGrant, onSubmit, onClose }) {
+import {
+  ALLOWED_PERMISSIONS,
+  PERMISSION_LABELS,
+  MERCHANT_STATUS,
+  getErrorMessage,
+} from '../../services/access/accessTypes.js';
+
+export default function GrantAccessDialog({
+  merchants,
+  stores,
+  initial = {},
+  hasActiveGrant,
+  onSubmit,
+  onClose,
+}) {
   const merchantFieldId = useId();
   const storeFieldId = useId();
+  const permissionsFieldId = useId();
 
-  const [merchantId, setMerchantId] = useState(initial.merchantId ?? '');
-  const [storeId, setStoreId] = useState(initial.storeId ?? '');
+  const [merchantId, setMerchantId] = useState(
+    initial.merchantId == null ? '' : String(initial.merchantId)
+  );
+
+  const [storeId, setStoreId] = useState(
+    initial.storeId == null ? '' : String(initial.storeId)
+  );
+
+  const [permissions, setPermissions] = useState([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
 
-  const selectedMerchant = merchants.find((m) => m.id === merchantId);
-  const selectedStore = stores.find((s) => s.id === storeId);
-  const isDuplicate = Boolean(merchantId && storeId && hasActiveGrant(merchantId, storeId));
+  const selectedMerchant = merchants.find(
+    (merchant) => String(merchant.id) === merchantId
+  );
+
+  const selectedStore = stores.find(
+    (store) => String(store.id) === storeId
+  );
+
+  const hasExistingAccess = Boolean(
+    merchantId &&
+    storeId &&
+    hasActiveGrant(merchantId, storeId)
+  );
+
   const focusStoreFirst = Boolean(initial.merchantId);
 
   const clearError = () => setError(null);
 
+  const togglePermission = (permission) => {
+    setPermissions((current) =>
+      current.includes(permission)
+        ? current.filter((item) => item !== permission)
+        : [...current, permission]
+    );
+
+    clearError();
+  };
+
   const submit = async (event) => {
     event.preventDefault();
+
     if (!merchantId || !storeId) {
       setError('Choose both a merchant and a store.');
       return;
     }
-    if (isDuplicate) {
-      setError(`${selectedMerchant.name} already has access to ${selectedStore.name}.`);
+
+    if (permissions.length === 0) {
+      setError('Select at least one permission.');
+      return;
+    }
+
+    if (selectedMerchant?.status !== MERCHANT_STATUS.ACTIVE) {
+      setError('Only active merchants can receive store permissions.');
+      return;
+    }
+
+    if (selectedStore?.status !== 'active') {
+      setError('Only active stores can receive permissions.');
       return;
     }
 
     setBusy(true);
     setError(null);
-    const result = await onSubmit({ merchantId, storeId });
-    setBusy(false);
-    if (result.ok) onClose();
-    else setError(getErrorMessage(result.error));
+
+    try {
+      const result = await onSubmit({
+        merchantId,
+        storeId,
+        permissions,
+      });
+
+      if (result.ok) {
+        onClose();
+      } else {
+        setError(getErrorMessage(result.error));
+      }
+    } catch (err) {
+      setError(getErrorMessage(err));
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
     <Modal
-      title="Grant store access"
-      description="Choose a merchant and the one store they should be able to manage."
+      title="Grant store permissions"
+      description="Choose a merchant, a store, and the permissions to grant."
       onClose={onClose}
       dismissible={!busy}
     >
       <form onSubmit={submit} noValidate>
         <div className="field">
           <label htmlFor={merchantFieldId}>Merchant</label>
+
           <select
             id={merchantFieldId}
             value={merchantId}
             data-autofocus={focusStoreFirst ? undefined : ''}
-            onChange={(e) => {
-              setMerchantId(e.target.value);
+            disabled={busy}
+            onChange={(event) => {
+              setMerchantId(event.target.value);
               clearError();
             }}
           >
-            <option value="">Select a merchant…</option>
-            {merchants.map((m) => {
-              const suspended = m.status === MERCHANT_STATUS.SUSPENDED;
-              const assigned = Boolean(storeId) && hasActiveGrant(m.id, storeId);
-              const note = suspended ? ' (account suspended)' : assigned ? ' (already has access)' : '';
+            <option value="">Select a merchant...</option>
+
+            {merchants.map((merchant) => {
+              const suspended =
+                merchant.status !== MERCHANT_STATUS.ACTIVE;
+
               return (
-                <option key={m.id} value={m.id} disabled={(suspended || assigned) && m.id !== merchantId}>
-                  {`${m.name}${m.email ? ` (${m.email})` : ''}${note}`}
+                <option
+                  key={merchant.id}
+                  value={String(merchant.id)}
+                  disabled={suspended}
+                >
+                  {`${merchant.name}${merchant.email ? ` (${merchant.email})` : ''}${suspended ? ' (account suspended)' : ''}`}
                 </option>
               );
             })}
@@ -79,52 +148,110 @@ export default function GrantAccessDialog({ merchants, stores, initial = {}, has
 
         <div className="field">
           <label htmlFor={storeFieldId}>Store</label>
+
           <select
             id={storeFieldId}
             value={storeId}
             data-autofocus={focusStoreFirst ? '' : undefined}
-            onChange={(e) => {
-              setStoreId(e.target.value);
+            disabled={busy}
+            onChange={(event) => {
+              setStoreId(event.target.value);
               clearError();
             }}
           >
-            <option value="">Select a store…</option>
-            {stores.map((s) => {
-              const assigned = Boolean(merchantId) && hasActiveGrant(merchantId, s.id);
+            <option value="">Select a store...</option>
+
+            {stores.map((store) => {
+              const inactive = store.status !== 'active';
+
               return (
-                <option key={s.id} value={s.id} disabled={assigned && s.id !== storeId}>
-                  {`${s.name}${assigned ? ' (already assigned)' : ''}`}
+                <option
+                  key={store.id}
+                  value={String(store.id)}
+                  disabled={inactive}
+                >
+                  {`${store.name}${inactive ? ' (inactive)' : ''}`}
                 </option>
               );
             })}
           </select>
         </div>
 
-        {selectedMerchant && selectedStore && !isDuplicate && (
+        <fieldset
+          className="field"
+          disabled={busy}
+          aria-describedby={`${permissionsFieldId}-hint`}
+        >
+          <legend>Permissions</legend>
+
+          <p
+            id={`${permissionsFieldId}-hint`}
+            className="form-hint"
+          >
+            Select one or more permissions. No permissions are granted by default.
+          </p>
+
+          <div className="permission-options">
+            {ALLOWED_PERMISSIONS.map((permission) => (
+              <label
+                className="permission-option"
+                key={permission}
+              >
+                <input
+                  type="checkbox"
+                  checked={permissions.includes(permission)}
+                  onChange={() => togglePermission(permission)}
+                />
+
+                <span>{PERMISSION_LABELS[permission]}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+
+        {hasExistingAccess && (
           <p className="form-hint">
-            {selectedMerchant.name} will be able to manage <strong>{selectedStore.name}</strong> only. Access to
-            other stores doesn’t change.
+            This merchant already has access to this store.
+            The selected permissions will be added without removing
+            existing permissions.
           </p>
         )}
 
-        {isDuplicate && (
-          <p className="form-error" role="alert">
-            {selectedMerchant.name} already has access to {selectedStore.name}.
+        {selectedMerchant && selectedStore && (
+          <p className="form-hint">
+            Permissions will apply to{' '}
+            <strong>{selectedMerchant.name}</strong> on{' '}
+            <strong>{selectedStore.name}</strong> only.
           </p>
         )}
 
-        {error && !isDuplicate && (
+        {error && (
           <p className="form-error" role="alert">
             {error}
           </p>
         )}
 
         <div className="modal__actions">
-          <button type="button" className="btn btn--ghost" onClick={onClose} disabled={busy}>
+          <button
+            type="button"
+            className="btn btn--ghost"
+            onClick={onClose}
+            disabled={busy}
+          >
             Cancel
           </button>
-          <button type="submit" className="btn btn--primary" disabled={busy || !merchantId || !storeId || isDuplicate}>
-            {busy ? 'Granting…' : 'Grant access'}
+
+          <button
+            type="submit"
+            className="btn btn--primary"
+            disabled={
+              busy ||
+              !merchantId ||
+              !storeId ||
+              permissions.length === 0
+            }
+          >
+            {busy ? 'Granting...' : 'Grant permissions'}
           </button>
         </div>
       </form>

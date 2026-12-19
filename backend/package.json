@@ -4,11 +4,12 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "node --test src/tests/unit.test.js",
+    "test": "node --test src/tests/unit.test.js src/tests/storeAccess.test.js",
     "test:integration": "node --test src/tests/integration.test.js",
     "bench": "node src/scripts/benchmark.js",
     "start": "node src/server.js",
-    "dev": "nodemon src/server.js"
+    "dev": "nodemon src/server.js",
+    "test:store-access:mysql": "node --test src/tests/storeAccess.mysql.test.js"
   },
   "keywords": [],
   "type": "commonjs",

@@ -1,4 +1,3 @@
-// src/components/admin/AccessFilters.jsx
 
 /**
  * Search + select filters shared by the Stores and Merchants views.
@@ -9,8 +8,6 @@ export default function AccessFilters({
   searchPlaceholder,
   onSearchChange,
   selects,
-  showRevoked,
-  onShowRevokedChange,
   hasActive,
   onClear,
   resultText,
@@ -25,6 +22,7 @@ export default function AccessFilters({
               fill="currentColor"
             />
           </svg>
+
           <input
             type="search"
             value={searchValue}
@@ -37,7 +35,9 @@ export default function AccessFilters({
         {selects.map((select) => (
           <label key={select.id} className="select">
             <span>{select.label}</span>
-            <select value={select.value} onChange={(e) => select.onChange(e.target.value)}>
+            <select
+              value={select.value}
+              onChange={(e) => select.onChange(e.target.value)}>
               {select.options.map((option) => (
                 <option key={option.value} value={option.value}>
                   {option.label}
@@ -52,10 +52,6 @@ export default function AccessFilters({
         <p className="access-filters__count" aria-live="polite">
           {resultText}
         </p>
-        <label className="check check--inline">
-          <input type="checkbox" checked={showRevoked} onChange={(e) => onShowRevokedChange(e.target.checked)} />
-          <span>Show revoked access</span>
-        </label>
         {hasActive && (
           <button type="button" className="link-btn" onClick={onClear}>
             Clear all filters

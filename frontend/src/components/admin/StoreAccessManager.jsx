@@ -1,4 +1,4 @@
-// src/components/admin/StoreAccessManager.jsx
+
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import AccessStats from './AccessStats.jsx';
@@ -47,22 +47,27 @@ const MERCHANT_COVERAGE_OPTIONS = [
   { value: COVERAGE.WITHOUT, label: 'No store access' },
 ];
 
-const countText = (shown, total, noun) => `Showing ${shown} of ${pluralize(total, noun)}`;
+const countText = (shown, total, noun) =>
+  `Showing ${shown} of ${pluralize(total, noun)}`;
 
 export default function StoreAccessManager() {
   const [params, setParams] = useSearchParams();
   const requestedTab = params.get('tab');
-  const tab = TABS.some((t) => t.id === requestedTab) ? requestedTab : 'stores';
+  const tab = TABS.some((t) => t.id === requestedTab)
+    ? requestedTab
+    : 'stores';
 
   const access = useStoreAccess();
   const { storeAccess, merchantAccess, loading, error } = access;
   const ready = Boolean(storeAccess && merchantAccess);
 
   const [storeFilters, setStoreFilters] = useState(EMPTY_STORE_FILTERS);
-  const [merchantFilters, setMerchantFilters] = useState(EMPTY_MERCHANT_FILTERS);
+  const [merchantFilters, setMerchantFilters] = useState(
+    EMPTY_MERCHANT_FILTERS
+  );
 
-  const [grantDialog, setGrantDialog] = useState(null); // { storeId?, merchantId? }
-  const [revokeTarget, setRevokeTarget] = useState(null); // { grantId, merchant, store }
+  const [grantDialog, setGrantDialog] = useState(null);
+  const [revokeTarget, setRevokeTarget] = useState(null);
   const [revokeBusy, setRevokeBusy] = useState(false);
   const [revokeError, setRevokeError] = useState(null);
 
@@ -70,17 +75,27 @@ export default function StoreAccessManager() {
     () => (storeAccess ? filterStoreAccess(storeAccess, storeFilters) : []),
     [storeAccess, storeFilters]
   );
+
   const filteredMerchants = useMemo(
-    () => (merchantAccess ? filterMerchantAccess(merchantAccess, merchantFilters) : []),
+    () =>
+      merchantAccess
+        ? filterMerchantAccess(merchantAccess, merchantFilters)
+        : [],
     [merchantAccess, merchantFilters]
   );
 
   const selectTab = (id) => setParams(id === 'stores' ? {} : { tab: id });
-  const updateStoreFilters = (patch) => setStoreFilters((prev) => ({ ...prev, ...patch }));
-  const updateMerchantFilters = (patch) => setMerchantFilters((prev) => ({ ...prev, ...patch }));
-  const clearStoreFilters = () => setStoreFilters((prev) => ({ ...EMPTY_STORE_FILTERS, showRevoked: prev.showRevoked }));
+
+  const updateStoreFilters = (patch) =>
+    setStoreFilters((prev) => ({ ...prev, ...patch }));
+
+  const updateMerchantFilters = (patch) =>
+    setMerchantFilters((prev) => ({ ...prev, ...patch }));
+
+  const clearStoreFilters = () => setStoreFilters(EMPTY_STORE_FILTERS);
+
   const clearMerchantFilters = () =>
-    setMerchantFilters((prev) => ({ ...EMPTY_MERCHANT_FILTERS, showRevoked: prev.showRevoked }));
+    setMerchantFilters(EMPTY_MERCHANT_FILTERS);
 
   const openRevoke = (target) => {
     setRevokeError(null);
@@ -94,12 +109,23 @@ export default function StoreAccessManager() {
   };
 
   const confirmRevoke = async () => {
+    if (!revokeTarget || revokeBusy) return;
+
     setRevokeBusy(true);
     setRevokeError(null);
-    const result = await access.revoke(revokeTarget.grantId);
+
+    const result = await access.revoke({
+      merchantId: revokeTarget.merchantId,
+      storeId: revokeTarget.storeId,
+    });
+
     setRevokeBusy(false);
-    if (result.ok) setRevokeTarget(null);
-    else setRevokeError(getErrorMessage(result.error));
+
+    if (result.ok) {
+      setRevokeTarget(null);
+    } else {
+      setRevokeError(getErrorMessage(result.error));
+    }
   };
 
   return (
@@ -119,7 +145,12 @@ export default function StoreAccessManager() {
         </nav>
 
         {tab !== 'status' && (
-          <button type="button" className="btn btn--primary" disabled={!ready} onClick={() => setGrantDialog({})}>
+          <button
+            type="button"
+            className="btn btn--primary"
+            disabled={!ready}
+            onClick={() => setGrantDialog({})}
+          >
             + Grant access
           </button>
         )}
@@ -134,8 +165,9 @@ export default function StoreAccessManager() {
       {tab === 'status' && (
         <>
           <p className="admin-intro">
-            Suspend or reactivate a store’s storefront. This is separate from merchant access: it controls whether the
-            store is available, not who manages it.
+            Suspend or reactivate a store's storefront. This is separate from
+            merchant access: it controls whether the store is available, not
+            who manages it.
           </p>
           <StoreAccessTable />
         </>
@@ -150,7 +182,7 @@ export default function StoreAccessManager() {
 
       {tab !== 'status' && error && !ready && (
         <Notice type="error">
-          We couldn’t load access data.{' '}
+          We couldn't load access data.{' '}
           <button type="button" className="link-btn" onClick={access.reload}>
             Try again
           </button>
@@ -159,7 +191,10 @@ export default function StoreAccessManager() {
 
       {tab !== 'status' && ready && (
         <>
-          <AccessStats storeAccess={storeAccess} merchantAccess={merchantAccess} />
+          <AccessStats
+            storeAccess={storeAccess}
+            merchantAccess={merchantAccess}
+          />
 
           {tab === 'stores' && (
             <section aria-label="Stores and assigned merchants">
@@ -173,24 +208,35 @@ export default function StoreAccessManager() {
                     label: 'Coverage',
                     value: storeFilters.coverage,
                     options: STORE_COVERAGE_OPTIONS,
-                    onChange: (coverage) => updateStoreFilters({ coverage }),
+                    onChange: (coverage) =>
+                      updateStoreFilters({ coverage }),
                   },
                 ]}
-                showRevoked={storeFilters.showRevoked}
-                onShowRevokedChange={(showRevoked) => updateStoreFilters({ showRevoked })}
                 hasActive={hasActiveStoreFilters(storeFilters)}
                 onClear={clearStoreFilters}
-                resultText={countText(filteredStores.length, storeAccess.length, 'store')}
+                resultText={countText(
+                  filteredStores.length,
+                  storeAccess.length,
+                  'store'
+                )}
               />
 
               {filteredStores.length > 0 ? (
-                <StoreAccessList items={filteredStores} onGrant={setGrantDialog} onRevoke={openRevoke} />
+                <StoreAccessList
+                  items={filteredStores}
+                  onGrant={setGrantDialog}
+                  onRevoke={openRevoke}
+                />
               ) : (
                 <EmptyState
                   title="No stores match"
                   message="Try a different search or remove a filter."
                   action={
-                    <button type="button" className="btn btn--primary" onClick={clearStoreFilters}>
+                    <button
+                      type="button"
+                      className="btn btn--primary"
+                      onClick={clearStoreFilters}
+                    >
                       Clear all filters
                     </button>
                   }
@@ -203,7 +249,7 @@ export default function StoreAccessManager() {
             <section aria-label="Merchants and accessible stores">
               <AccessFilters
                 searchValue={merchantFilters.q}
-                searchPlaceholder="Search merchants, companies or stores…"
+                searchPlaceholder="Search merchants or stores…"
                 onSearchChange={(q) => updateMerchantFilters({ q })}
                 selects={[
                   {
@@ -211,31 +257,43 @@ export default function StoreAccessManager() {
                     label: 'Account',
                     value: merchantFilters.status,
                     options: MERCHANT_STATUS_OPTIONS,
-                    onChange: (status) => updateMerchantFilters({ status }),
+                    onChange: (status) =>
+                      updateMerchantFilters({ status }),
                   },
                   {
                     id: 'coverage',
                     label: 'Access',
                     value: merchantFilters.coverage,
                     options: MERCHANT_COVERAGE_OPTIONS,
-                    onChange: (coverage) => updateMerchantFilters({ coverage }),
+                    onChange: (coverage) =>
+                      updateMerchantFilters({ coverage }),
                   },
                 ]}
-                showRevoked={merchantFilters.showRevoked}
-                onShowRevokedChange={(showRevoked) => updateMerchantFilters({ showRevoked })}
                 hasActive={hasActiveMerchantFilters(merchantFilters)}
                 onClear={clearMerchantFilters}
-                resultText={countText(filteredMerchants.length, merchantAccess.length, 'merchant')}
+                resultText={countText(
+                  filteredMerchants.length,
+                  merchantAccess.length,
+                  'merchant'
+                )}
               />
 
               {filteredMerchants.length > 0 ? (
-                <MerchantAccessList items={filteredMerchants} onGrant={setGrantDialog} onRevoke={openRevoke} />
+                <MerchantAccessList
+                  items={filteredMerchants}
+                  onGrant={setGrantDialog}
+                  onRevoke={openRevoke}
+                />
               ) : (
                 <EmptyState
                   title="No merchants match"
                   message="Try a different search or remove a filter."
                   action={
-                    <button type="button" className="btn btn--primary" onClick={clearMerchantFilters}>
+                    <button
+                      type="button"
+                      className="btn btn--primary"
+                      onClick={clearMerchantFilters}
+                    >
                       Clear all filters
                     </button>
                   }
@@ -262,9 +320,10 @@ export default function StoreAccessManager() {
           title="Revoke store access?"
           message={
             <>
-              <strong>{revokeTarget.merchant.name}</strong> will no longer be able to manage{' '}
-              <strong>{revokeTarget.store.name}</strong>. Their access to other stores won’t change, and you can grant
-              access again later.
+              <strong>{revokeTarget.merchant.name}</strong> will lose all
+              permissions for <strong>{revokeTarget.store.name}</strong>.
+              Their access to other stores won't change, and permissions can
+              be granted again later.
             </>
           }
           confirmLabel="Revoke access"

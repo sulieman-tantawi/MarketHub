@@ -1,3 +1,4 @@
+
 'use strict';
 
 const { sendSuccess } = require('../utils/response');
@@ -33,19 +34,19 @@ function createStoreAccessController(storeAccessService) {
 
   async function grantStoreAccess(req, res, next) {
     try {
-      const { merchantId, storeId } = req.body ?? {};
+      const { merchantId, storeId, permissions } = req.body ?? {};
 
       const data = await storeAccessService.grantStoreAccess({
         merchantId,
         storeId,
-        // Always use the authenticated account, never a client-supplied admin ID.
+        permissions,
         adminId: req.account.id
       });
 
       return sendSuccess(
         res,
         data,
-        'Store access granted successfully',
+        'Store permissions granted successfully',
         201
       );
     } catch (error) {
@@ -55,16 +56,18 @@ function createStoreAccessController(storeAccessService) {
 
   async function revokeStoreAccess(req, res, next) {
     try {
+      const { merchantId, storeId } = req.params;
+
       const data = await storeAccessService.revokeStoreAccess({
-        assignmentId: req.params.assignmentId,
-        // Always use the authenticated account, never a client-supplied admin ID.
+        merchantId,
+        storeId,
         adminId: req.account.id
       });
 
       return sendSuccess(
         res,
         data,
-        'Store access revoked successfully'
+        'Store permissions revoked successfully'
       );
     } catch (error) {
       return next(error);

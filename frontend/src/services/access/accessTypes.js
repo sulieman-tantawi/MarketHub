@@ -1,33 +1,43 @@
-// src/services/access/accessTypes.js
 
-export const ACCESS_STATUS = Object.freeze({ ACTIVE: 'active', REVOKED: 'revoked' });
-export const MERCHANT_STATUS = Object.freeze({ ACTIVE: 'active', SUSPENDED: 'suspended' });
+export const ALLOWED_PERMISSIONS = Object.freeze([
+  'products:read',
+  'products:write',
+  'orders:read',
+  'orders:fulfill',
+  'analytics:read',
+]);
 
-/**
- * Error codes returned by the service. With a real API these map to HTTP responses:
- *   INVALID_REQUEST 400/422 | MERCHANT_NOT_FOUND, STORE_NOT_FOUND, ASSIGNMENT_NOT_FOUND 404
- *   MERCHANT_SUSPENDED 422  | DUPLICATE_ASSIGNMENT, ALREADY_REVOKED 409
- */
-export const ACCESS_ERROR = Object.freeze({
-  INVALID_REQUEST: 'INVALID_REQUEST',
-  MERCHANT_NOT_FOUND: 'MERCHANT_NOT_FOUND',
-  STORE_NOT_FOUND: 'STORE_NOT_FOUND',
-  MERCHANT_SUSPENDED: 'MERCHANT_SUSPENDED',
-  DUPLICATE_ASSIGNMENT: 'DUPLICATE_ASSIGNMENT',
-  ASSIGNMENT_NOT_FOUND: 'ASSIGNMENT_NOT_FOUND',
-  ALREADY_REVOKED: 'ALREADY_REVOKED',
+export const PERMISSION_LABELS = Object.freeze({
+  'products:read': 'View products',
+  'products:write': 'Manage products',
+  'orders:read': 'View orders',
+  'orders:fulfill': 'Fulfill orders',
+  'analytics:read': 'View analytics',
+});
+
+export const MERCHANT_STATUS = Object.freeze({
+  ACTIVE: 'active',
+  SUSPENDED: 'suspended',
 });
 
 export class AccessError extends Error {
-  constructor(code, message) {
+  constructor(code, message, status = 0) {
     super(message);
     this.name = 'AccessError';
     this.code = code;
+    this.status = status;
   }
 }
 
-/** Safe, user-facing message for any thrown value. */
+/** Convert API and validation errors into safe UI messages. */
 export function getErrorMessage(error) {
-  if (error instanceof AccessError) return error.message;
+  if (error instanceof AccessError) {
+    return error.message;
+  }
+
+  if (error && typeof error.message === 'string' && error.message.trim()) {
+    return error.message;
+  }
+
   return 'Something went wrong. Please try again.';
 }

@@ -1,6 +1,10 @@
-﻿'use strict';
+﻿
+'use strict';
 
 const AppError = require('../utils/AppError');
+
+const MAX_ACCOUNT_ID = 18446744073709551615n;
+const MAX_STORE_ID = 4294967295n;
 
 function createStoreAccessService(repository) {
   if (!repository) {
@@ -10,7 +14,7 @@ function createStoreAccessService(repository) {
   const requiredMethods = [
     'listMerchants',
     'listStores',
-    'listAllAssignments',
+    'listAllGrants',
     'listByStore',
     'listByMerchant',
     'grant',
@@ -19,18 +23,37 @@ function createStoreAccessService(repository) {
 
   for (const method of requiredMethods) {
     if (typeof repository[method] !== 'function') {
-      throw new Error(`Store Access repository must implement ${method}()`);
+      throw new Error(
+        `Store Access repository must implement ${method}()`
+      );
     }
   }
 
-  function validateOptionalId(value, field) {
+  function validateOptionalId(value, field, maximum) {
     if (value === undefined || value === null || value === '') {
       return null;
     }
 
+    if (
+      typeof value !== 'string' &&
+      typeof value !== 'number'
+    ) {
+      throw new AppError(400, `Invalid ${field}`);
+    }
+
+    if (
+      typeof value === 'number' &&
+      !Number.isSafeInteger(value)
+    ) {
+      throw new AppError(400, `Invalid ${field}`);
+    }
+
     const id = String(value).trim();
 
-    if (!/^[1-9]\d*$/.test(id)) {
+    if (
+      !/^[1-9]\d{0,19}$/.test(id) ||
+      BigInt(id) > maximum
+    ) {
       throw new AppError(400, `Invalid ${field}`);
     }
 
@@ -38,204 +61,211 @@ function createStoreAccessService(repository) {
   }
 
   function toMerchant(row) {
-  return {
-    id: String(row.merchantId ?? row.id),
-    name: row.merchantName ?? row.name,
-    email: row.email ?? row.merchantEmail,
-    status: Number(row.isActive ?? row.merchantIsActive) === 1
-      ? 'active'
-      : 'suspended',
-  };
-}
-
-function toStore(row) {
-  return {
-    id: String(row.storeId ?? row.id),
-    name: row.storeName ?? row.name,
-    slug: row.slug ?? row.storeSlug,
-    status: Number(row.isActive ?? row.storeIsActive) === 1
-      ? 'active'
-      : 'inactive',
-  };
-}
-
-  function toGrant(row) {
     return {
-      id: row.id,
-      merchantId: row.merchantId,
-      storeId: row.storeId,
-      status: row.status,
-      grantedAt: row.grantedAt,
-      grantedBy: row.grantedBy,
-      revokedAt: row.revokedAt,
-      revokedBy: row.revokedBy
+      id: String(row.id ?? row.merchantId),
+      name: row.name ?? row.merchantName,
+      email: row.email ?? row.merchantEmail,
+      status:
+        Number(row.isActive ?? row.merchantIsActive) === 1 ||
+        row.isActive === true
+          ? 'active'
+          : 'suspended'
     };
   }
 
-  function sortGrants(grants) {
-    return grants.sort((a, b) => {
-      if (a.status !== b.status) {
-        return a.status === 'active' ? -1 : 1;
-      }
-
-      return new Date(b.grantedAt) - new Date(a.grantedAt);
-    });
+  function toStore(row) {
+    return {
+      id: String(row.id ?? row.storeId),
+      name: row.name ?? row.storeName,
+      slug: row.slug ?? row.storeSlug,
+      status:
+        Number(row.isActive ?? row.storeIsActive) === 1 ||
+        row.isActive === true
+          ? 'active'
+          : 'inactive'
+    };
   }
 
-  function mapStoreAccess(stores, assignments) {
-    return stores.map((storeRow) => ({
-      store: toStore(storeRow),
-      grants: sortGrants(
-        assignments
-          .filter((assignment) => assignment.storeId === storeRow.id)
-          .map((assignment) => ({
-            ...toGrant(assignment),
-            merchant: toMerchant(assignment)
-          }))
+  function groupGrantsByMerchant(rows) {
+    const groups = new Map();
+
+    for (const row of rows) {
+      let group = groups.get(row.merchantId);
+
+      if (!group) {
+        group = {
+          merchant: toMerchant(row),
+          permissions: []
+        };
+
+        groups.set(row.merchantId, group);
+      }
+
+      group.permissions.push(row.permission);
+    }
+
+    return [...groups.values()]
+      .map((group) => ({
+        ...group,
+        permissions: [...new Set(group.permissions)].sort()
+      }))
+      .sort((a, b) =>
+        a.merchant.name.localeCompare(b.merchant.name)
+      );
+  }
+
+  function groupGrantsByStore(rows) {
+    const groups = new Map();
+
+    for (const row of rows) {
+      let group = groups.get(row.storeId);
+
+      if (!group) {
+        group = {
+          store: toStore(row),
+          permissions: []
+        };
+
+        groups.set(row.storeId, group);
+      }
+
+      group.permissions.push(row.permission);
+    }
+
+    return [...groups.values()]
+      .map((group) => ({
+        ...group,
+        permissions: [...new Set(group.permissions)].sort()
+      }))
+      .sort((a, b) =>
+        a.store.name.localeCompare(b.store.name)
+      );
+  }
+
+  async function getStoreAccess({ storeId } = {}) {
+    const id = validateOptionalId(
+      storeId,
+      'store ID',
+      MAX_STORE_ID
+    );
+
+    const [stores, grants] = await Promise.all([
+      repository.listStores(),
+      id
+        ? repository.listByStore(id)
+        : repository.listAllGrants()
+    ]);
+
+    const selectedStores = id
+      ? stores.filter((store) => String(store.id) === id)
+      : stores;
+
+    if (id && selectedStores.length === 0) {
+      throw new AppError(404, 'Store not found');
+    }
+
+    return selectedStores.map((store) => ({
+      store: toStore(store),
+      grants: groupGrantsByMerchant(
+        grants.filter(
+          (grant) => String(grant.storeId) === String(store.id)
+        )
       )
     }));
   }
 
-  function mapMerchantAccess(merchants, assignments) {
-    return merchants
-      .map((merchantRow) => ({
-        merchant: toMerchant(merchantRow),
-        grants: sortGrants(
-          assignments
-            .filter((assignment) => assignment.merchantId === merchantRow.id)
-            .map((assignment) => ({
-              ...toGrant(assignment),
-              store: toStore(assignment)
-            }))
-        )
-      }))
-      .sort((a, b) => a.merchant.name.localeCompare(b.merchant.name));
-  }
-
-  async function getStoreAccess({ storeId } = {}) {
-    const id = validateOptionalId(storeId, 'store ID');
-
-    if (id) {
-      const [stores, assignments] = await Promise.all([
-        repository.listStores(),
-        repository.listByStore(id)
-      ]);
-
-      const selectedStore = stores.filter((store) => store.id === id);
-
-      if (selectedStore.length === 0) {
-        throw new AppError(404, 'Store not found');
-      }
-
-      return mapStoreAccess(selectedStore, assignments);
-    }
-
-    const [stores, assignments] = await Promise.all([
-      repository.listStores(),
-      repository.listAllAssignments()
-    ]);
-
-    return mapStoreAccess(stores, assignments);
-  }
-
   async function getMerchantAccess({ merchantId } = {}) {
-    const id = validateOptionalId(merchantId, 'merchant ID');
+    const id = validateOptionalId(
+      merchantId,
+      'merchant ID',
+      MAX_ACCOUNT_ID
+    );
 
-    if (id) {
-      const [merchants, assignments] = await Promise.all([
-        repository.listMerchants(),
-        repository.listByMerchant(id)
-      ]);
-
-      const selectedMerchant = merchants.filter((merchant) => merchant.id === id);
-
-      if (selectedMerchant.length === 0) {
-        throw new AppError(404, 'Merchant not found');
-      }
-
-      return mapMerchantAccess(selectedMerchant, assignments);
-    }
-
-    const [merchants, assignments] = await Promise.all([
+    const [merchants, grants] = await Promise.all([
       repository.listMerchants(),
-      repository.listAllAssignments()
+      id
+        ? repository.listByMerchant(id)
+        : repository.listAllGrants()
     ]);
 
-    return mapMerchantAccess(merchants, assignments);
+    const selectedMerchants = id
+      ? merchants.filter(
+          (merchant) => String(merchant.id) === id
+        )
+      : merchants;
+
+    if (id && selectedMerchants.length === 0) {
+      throw new AppError(404, 'Merchant not found');
+    }
+
+    return selectedMerchants.map((merchant) => ({
+      merchant: toMerchant(merchant),
+      grants: groupGrantsByStore(
+        grants.filter(
+          (grant) => String(grant.merchantId) === String(merchant.id)
+        )
+      )
+    }));
   }
 
-  async function grantStoreAccess({ merchantId, storeId, adminId } = {}) {
-    if (!merchantId || !storeId || !adminId) {
-      throw new AppError(400, 'merchantId, storeId and authenticated admin are required');
+  async function grantStoreAccess({
+    merchantId,
+    storeId,
+    permissions,
+    adminId
+  } = {}) {
+    if (
+      merchantId === undefined ||
+      storeId === undefined ||
+      adminId === undefined
+    ) {
+      throw new AppError(
+        400,
+        'merchantId, storeId and authenticated admin are required'
+      );
     }
 
-    try {
-      const grant = await repository.grant({
-        merchantId,
-        storeId,
-        adminId
-      });
-
-      if (!grant) {
-        throw new AppError(500, 'Could not retrieve the created assignment');
-      }
-
-      const [merchants, stores] = await Promise.all([
-        repository.listMerchants(),
-        repository.listStores()
-      ]);
-
-      const merchant = merchants.find((item) => item.id === grant.merchantId);
-      const store = stores.find((item) => item.id === grant.storeId);
-
-      if (!merchant || !store) {
-        throw new AppError(500, 'Created assignment details could not be retrieved');
-      }
-
-      return {
-        grant: toGrant(grant),
-        merchant: toMerchant(merchant),
-        store: toStore(store)
-      };
-    } catch (error) {
-      if (error.code === 'ER_DUP_ENTRY') {
-        throw new AppError(409, 'Merchant already has active access to this store');
-      }
-
-      throw error;
-    }
-  }
-
-  async function revokeStoreAccess({ assignmentId, adminId } = {}) {
-    if (!assignmentId || !adminId) {
-      throw new AppError(400, 'assignmentId and authenticated admin are required');
-    }
-
-    const grant = await repository.revoke({
-      assignmentId,
+    const result = await repository.grant({
+      merchantId,
+      storeId,
+      permissions,
       adminId
     });
 
-    if (!grant) {
-      throw new AppError(500, 'Could not retrieve the revoked assignment');
+    return {
+      merchant: toMerchant(result.merchant),
+      store: toStore(result.store),
+      permissions: result.permissions
+    };
+  }
+
+  async function revokeStoreAccess({
+    merchantId,
+    storeId,
+    adminId
+  } = {}) {
+    if (
+      merchantId === undefined ||
+      storeId === undefined ||
+      adminId === undefined
+    ) {
+      throw new AppError(
+        400,
+        'merchantId, storeId and authenticated admin are required'
+      );
     }
 
-    const [merchants, stores] = await Promise.all([
-      repository.listMerchants(),
-      repository.listStores()
-    ]);
-
-    const merchant = merchants.find((item) => item.id === grant.merchantId);
-    const store = stores.find((item) => item.id === grant.storeId);
-
-    if (!merchant || !store) {
-      throw new AppError(500, 'Revoked assignment details could not be retrieved');
-    }
+    const result = await repository.revoke({
+      merchantId,
+      storeId,
+      adminId
+    });
 
     return {
-      grant: toGrant(grant),
-      merchant: toMerchant(merchant),
-      store: toStore(store)
+      merchant: toMerchant(result.merchant),
+      store: toStore(result.store),
+      revokedCount: result.revokedCount,
+      permissions: []
     };
   }
 

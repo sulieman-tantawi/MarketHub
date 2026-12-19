@@ -1,27 +1,43 @@
-// src/components/admin/AccessStats.jsx
-import { ACCESS_STATUS, MERCHANT_STATUS } from '../../services/access/accessTypes.js';
 
-const isActive = (grant) => grant.status === ACCESS_STATUS.ACTIVE;
+import { MERCHANT_STATUS } from '../../services/access/accessTypes.js';
 
 export default function AccessStats({ storeAccess, merchantAccess }) {
-  const activeAssignments = storeAccess.reduce((sum, { grants }) => sum + grants.filter(isActive).length, 0);
+  const accessPairs = storeAccess.reduce(
+    (sum, { grants }) => sum + grants.length,
+    0
+  );
+
+  const totalPermissions = storeAccess.reduce(
+    (sum, { grants }) =>
+      sum +
+      grants.reduce(
+        (permissionSum, grant) =>
+          permissionSum + grant.permissions.length,
+        0
+      ),
+    0
+  );
+
   const unassignedMerchants = merchantAccess.filter(
-    ({ merchant, grants }) => merchant.status === MERCHANT_STATUS.ACTIVE && !grants.some(isActive)
+    ({ merchant, grants }) =>
+      merchant.status === MERCHANT_STATUS.ACTIVE &&
+      grants.length === 0
   ).length;
 
   const stats = [
     { label: 'Stores', value: storeAccess.length },
     { label: 'Merchants', value: merchantAccess.length },
-    { label: 'Active assignments', value: activeAssignments },
-    { label: 'Merchants without a store', value: unassignedMerchants },
+    { label: 'Access pairs', value: accessPairs },
+    { label: 'Granted permissions', value: totalPermissions },
+    { label: 'Active merchants without access', value: unassignedMerchants },
   ];
 
   return (
     <dl className="access-stats">
-      {stats.map((stat) => (
-        <div key={stat.label} className="access-stat">
-          <dt>{stat.label}</dt>
-          <dd>{stat.value}</dd>
+      {stats.map(({ label, value }) => (
+        <div className="access-stat" key={label}>
+          <dt>{label}</dt>
+          <dd>{value.toLocaleString()}</dd>
         </div>
       ))}
     </dl>
